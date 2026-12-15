@@ -1,0 +1,26 @@
+[1.623s] Invoking command in '/home/ubuntu/Final_project/src/hitachi_navigation': PYTHONPATH=/home/ubuntu/Final_project/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/hitachi_navigation build --build-base /home/ubuntu/Final_project/build/hitachi_navigation/build install --record /home/ubuntu/Final_project/build/hitachi_navigation/install.log --install-scripts $base/lib/hitachi_navigation --single-version-externally-managed install_data
+[2.204s] running egg_info
+[2.205s] writing ../../build/hitachi_navigation/hitachi_navigation.egg-info/PKG-INFO
+[2.206s] writing dependency_links to ../../build/hitachi_navigation/hitachi_navigation.egg-info/dependency_links.txt
+[2.206s] writing entry points to ../../build/hitachi_navigation/hitachi_navigation.egg-info/entry_points.txt
+[2.207s] writing requirements to ../../build/hitachi_navigation/hitachi_navigation.egg-info/requires.txt
+[2.207s] writing top-level names to ../../build/hitachi_navigation/hitachi_navigation.egg-info/top_level.txt
+[2.211s] reading manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'
+[2.213s] writing manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'
+[2.214s] running build
+[2.214s] running build_py
+[2.215s] running install
+[2.215s] running install_lib
+[2.220s] running install_data
+[2.220s] running install_egg_info
+[2.224s] removing '/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation-0.0.1-py3.10.egg-info' (and everything under it)
+[2.225s] Copying ../../build/hitachi_navigation/hitachi_navigation.egg-info to /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation-0.0.1-py3.10.egg-info
+[2.228s] running install_scripts
+[2.275s] Installing aruco_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.276s] Installing line_follower_test script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.276s] Installing localization_validator script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.277s] Installing open_dashboard script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.277s] Installing robot_localizer script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.277s] Installing yellow_line_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.278s] writing list of installed files to '/home/ubuntu/Final_project/build/hitachi_navigation/install.log'
+[2.351s] Invoked command in '/home/ubuntu/Final_project/src/hitachi_navigation' returned '0': PYTHONPATH=/home/ubuntu/Final_project/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/hitachi_navigation build --build-base /home/ubuntu/Final_project/build/hitachi_navigation/build install --record /home/ubuntu/Final_project/build/hitachi_navigation/install.log --install-scripts $base/lib/hitachi_navigation --single-version-externally-managed install_data

@@ -1,0 +1,91 @@
+[0.000000] (-) TimerEvent: {}
+[0.000855] (hitachi_navigation) JobQueued: {'identifier': 'hitachi_navigation', 'dependencies': OrderedDict()}
+[0.001174] (hitachi_navigation) JobStarted: {'identifier': 'hitachi_navigation'}
+[0.099348] (-) TimerEvent: {}
+[0.199946] (-) TimerEvent: {}
+[0.300599] (-) TimerEvent: {}
+[0.401267] (-) TimerEvent: {}
+[0.501968] (-) TimerEvent: {}
+[0.602701] (-) TimerEvent: {}
+[0.703443] (-) TimerEvent: {}
+[0.804159] (-) TimerEvent: {}
+[0.904858] (-) TimerEvent: {}
+[1.005572] (-) TimerEvent: {}
+[1.106281] (-) TimerEvent: {}
+[1.207023] (-) TimerEvent: {}
+[1.283456] (hitachi_navigation) Command: {'cmd': ['/usr/bin/python3', '-W', 'ignore:setup.py install is deprecated', '-W', 'ignore:easy_install command is deprecated', 'setup.py', 'egg_info', '--egg-base', '../../build/hitachi_navigation', 'build', '--build-base', '/home/ubuntu/Final_project/build/hitachi_navigation/build', 'install', '--record', '/home/ubuntu/Final_project/build/hitachi_navigation/install.log', '--install-scripts', '$base/lib/hitachi_navigation', '--single-version-externally-managed', 'install_data'], 'cwd': '/home/ubuntu/Final_project/src/hitachi_navigation', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('USER', 'ubuntu'), ('SSH_CLIENT', '192.168.1.102 40836 22'), ('LC_TIME', 'th_TH.UTF-8'), ('XDG_SESSION_TYPE', 'tty'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/aarch64-linux-gnu:/opt/ros/humble/lib'), ('MOTD_SHOWN', 'pam'), ('HOME', '/home/ubuntu'), ('OLDPWD', '/home/ubuntu'), ('SSH_TTY', '/dev/pts/5'), ('ROS_PYTHON_VERSION', '3'), ('LC_MONETARY', 'th_TH.UTF-8'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('COLCON_PREFIX_PATH', '/home/ubuntu/Final_project/src/install'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'ubuntu'), ('_', '/usr/bin/colcon'), ('ROS_VERSION', '2'), ('XDG_SESSION_CLASS', 'user'), ('TERM', 'xterm-256color'), ('XDG_SESSION_ID', '15'), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/home/ubuntu/.local/bin:/opt/ros/humble/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin'), ('LC_ADDRESS', 'th_TH.UTF-8'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('LANG', 'en_US.UTF-8'), ('LC_TELEPHONE', 'th_TH.UTF-8'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('ROS_DOMAIN_ID', '0'), ('AMENT_PREFIX_PATH', '/home/ubuntu/Final_project/src/install/hitachi_navigation:/opt/ros/humble'), ('SHELL', '/bin/bash'), ('LC_NAME', 'th_TH.UTF-8'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('LC_MEASUREMENT', 'th_TH.UTF-8'), ('LC_IDENTIFICATION', 'th_TH.UTF-8'), ('PWD', '/home/ubuntu/Final_project/build/hitachi_navigation'), ('LC_ALL', 'en_US.UTF-8'), ('SSH_CONNECTION', '192.168.1.102 40836 192.168.1.101 22'), ('XDG_DATA_DIRS', '/usr/share/gnome:/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('PYTHONPATH', '/home/ubuntu/Final_project/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages:/home/ubuntu/Final_project/src/install/hitachi_navigation/lib/python3.10/site-packages:/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages'), ('LC_NUMERIC', 'th_TH.UTF-8'), ('LC_PAPER', 'th_TH.UTF-8'), ('COLCON', '1')]), 'shell': False}
+[1.307143] (-) TimerEvent: {}
+[1.408085] (-) TimerEvent: {}
+[1.508795] (-) TimerEvent: {}
+[1.609494] (-) TimerEvent: {}
+[1.710215] (-) TimerEvent: {}
+[1.785262] (hitachi_navigation) StdoutLine: {'line': b'running egg_info\n'}
+[1.786764] (hitachi_navigation) StdoutLine: {'line': b'creating ../../build/hitachi_navigation/hitachi_navigation.egg-info\n'}
+[1.787233] (hitachi_navigation) StdoutLine: {'line': b'writing ../../build/hitachi_navigation/hitachi_navigation.egg-info/PKG-INFO\n'}
+[1.787725] (hitachi_navigation) StdoutLine: {'line': b'writing dependency_links to ../../build/hitachi_navigation/hitachi_navigation.egg-info/dependency_links.txt\n'}
+[1.788055] (hitachi_navigation) StdoutLine: {'line': b'writing entry points to ../../build/hitachi_navigation/hitachi_navigation.egg-info/entry_points.txt\n'}
+[1.788355] (hitachi_navigation) StdoutLine: {'line': b'writing requirements to ../../build/hitachi_navigation/hitachi_navigation.egg-info/requires.txt\n'}
+[1.788627] (hitachi_navigation) StdoutLine: {'line': b'writing top-level names to ../../build/hitachi_navigation/hitachi_navigation.egg-info/top_level.txt\n'}
+[1.788912] (hitachi_navigation) StdoutLine: {'line': b"writing manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'\n"}
+[1.792130] (hitachi_navigation) StdoutLine: {'line': b"reading manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'\n"}
+[1.793650] (hitachi_navigation) StdoutLine: {'line': b"writing manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'\n"}
+[1.793960] (hitachi_navigation) StdoutLine: {'line': b'running build\n'}
+[1.794198] (hitachi_navigation) StdoutLine: {'line': b'running build_py\n'}
+[1.794517] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/build/hitachi_navigation/build\n'}
+[1.794855] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/build/hitachi_navigation/build/lib\n'}
+[1.795099] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.795371] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/line_follower_test.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.795691] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/gui_launcher.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.795967] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/localization_validator.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.796250] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/yellow_line_detector.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.796477] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/__init__.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.796752] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/robot_localizer.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.797031] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/aruco_detector.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.797343] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/pose_ekf.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.797569] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/marker_geometry.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation\n'}
+[1.797850] (hitachi_navigation) StdoutLine: {'line': b'running install\n'}
+[1.798365] (hitachi_navigation) StdoutLine: {'line': b'running install_lib\n'}
+[1.799836] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.800127] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/line_follower_test.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.800420] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/gui_launcher.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.800701] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/localization_validator.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.800987] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/yellow_line_detector.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.801296] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/__init__.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.801591] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/robot_localizer.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.801912] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/aruco_detector.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.802193] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/pose_ekf.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.802476] (hitachi_navigation) StdoutLine: {'line': b'copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/marker_geometry.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation\n'}
+[1.803201] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/line_follower_test.py to line_follower_test.cpython-310.pyc\n'}
+[1.810327] (-) TimerEvent: {}
+[1.814149] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/gui_launcher.py to gui_launcher.cpython-310.pyc\n'}
+[1.815184] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/localization_validator.py to localization_validator.cpython-310.pyc\n'}
+[1.817346] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/yellow_line_detector.py to yellow_line_detector.cpython-310.pyc\n'}
+[1.820074] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/__init__.py to __init__.cpython-310.pyc\n'}
+[1.820461] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/robot_localizer.py to robot_localizer.cpython-310.pyc\n'}
+[1.826347] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/aruco_detector.py to aruco_detector.cpython-310.pyc\n'}
+[1.830201] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/pose_ekf.py to pose_ekf.cpython-310.pyc\n'}
+[1.832120] (hitachi_navigation) StdoutLine: {'line': b'byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/marker_geometry.py to marker_geometry.cpython-310.pyc\n'}
+[1.833813] (hitachi_navigation) StdoutLine: {'line': b'running install_data\n'}
+[1.834439] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/install/hitachi_navigation/share/ament_index\n'}
+[1.834782] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/install/hitachi_navigation/share/ament_index/resource_index\n'}
+[1.835142] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/install/hitachi_navigation/share/ament_index/resource_index/packages\n'}
+[1.835462] (hitachi_navigation) StdoutLine: {'line': b'copying resource/hitachi_navigation -> /home/ubuntu/Final_project/install/hitachi_navigation/share/ament_index/resource_index/packages\n'}
+[1.835820] (hitachi_navigation) StdoutLine: {'line': b'copying package.xml -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation\n'}
+[1.836156] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/config\n'}
+[1.836404] (hitachi_navigation) StdoutLine: {'line': b'copying config/aruco_locations.csv -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/config\n'}
+[1.836637] (hitachi_navigation) StdoutLine: {'line': b'creating /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/web\n'}
+[1.836861] (hitachi_navigation) StdoutLine: {'line': b'copying hitachi_navigation/gui.html -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/web\n'}
+[1.837078] (hitachi_navigation) StdoutLine: {'line': b'running install_egg_info\n'}
+[1.840234] (hitachi_navigation) StdoutLine: {'line': b'Copying ../../build/hitachi_navigation/hitachi_navigation.egg-info to /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation-0.0.1-py3.10.egg-info\n'}
+[1.842085] (hitachi_navigation) StdoutLine: {'line': b'running install_scripts\n'}
+[1.882409] (hitachi_navigation) StdoutLine: {'line': b'Installing aruco_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[1.882981] (hitachi_navigation) StdoutLine: {'line': b'Installing line_follower_test script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[1.883375] (hitachi_navigation) StdoutLine: {'line': b'Installing localization_validator script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[1.883721] (hitachi_navigation) StdoutLine: {'line': b'Installing open_dashboard script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[1.883956] (hitachi_navigation) StdoutLine: {'line': b'Installing robot_localizer script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[1.884220] (hitachi_navigation) StdoutLine: {'line': b'Installing yellow_line_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[1.884502] (hitachi_navigation) StdoutLine: {'line': b"writing list of installed files to '/home/ubuntu/Final_project/build/hitachi_navigation/install.log'\n"}
+[1.910443] (-) TimerEvent: {}
+[1.955389] (hitachi_navigation) CommandEnded: {'returncode': 0}
+[1.994644] (hitachi_navigation) JobEnded: {'identifier': 'hitachi_navigation', 'rc': 0}
+[1.996463] (-) EventReactorShutdown: {}

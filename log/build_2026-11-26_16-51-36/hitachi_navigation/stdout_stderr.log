@@ -1,0 +1,20 @@
+running develop
+running egg_info
+writing hitachi_navigation.egg-info/PKG-INFO
+writing dependency_links to hitachi_navigation.egg-info/dependency_links.txt
+writing entry points to hitachi_navigation.egg-info/entry_points.txt
+writing requirements to hitachi_navigation.egg-info/requires.txt
+writing top-level names to hitachi_navigation.egg-info/top_level.txt
+reading manifest file 'hitachi_navigation.egg-info/SOURCES.txt'
+writing manifest file 'hitachi_navigation.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi-navigation.egg-link (link to .)
+Installing aruco_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing line_follower_test script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing localization_validator script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing open_dashboard script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing robot_localizer script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing yellow_line_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+
+Installed /home/ubuntu/Final_project/build/hitachi_navigation
+running symlink_data

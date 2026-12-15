@@ -1,0 +1,36 @@
+[1.504s] Invoking command in '/home/ubuntu/Final_project/src/hitachi_navigation': PYTHONPATH=/home/ubuntu/Final_project/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/hitachi_navigation build --build-base /home/ubuntu/Final_project/build/hitachi_navigation/build install --record /home/ubuntu/Final_project/build/hitachi_navigation/install.log --install-scripts $base/lib/hitachi_navigation --single-version-externally-managed install_data
+[2.055s] running egg_info
+[2.057s] writing ../../build/hitachi_navigation/hitachi_navigation.egg-info/PKG-INFO
+[2.058s] writing dependency_links to ../../build/hitachi_navigation/hitachi_navigation.egg-info/dependency_links.txt
+[2.058s] writing entry points to ../../build/hitachi_navigation/hitachi_navigation.egg-info/entry_points.txt
+[2.059s] writing requirements to ../../build/hitachi_navigation/hitachi_navigation.egg-info/requires.txt
+[2.059s] writing top-level names to ../../build/hitachi_navigation/hitachi_navigation.egg-info/top_level.txt
+[2.063s] reading manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'
+[2.065s] writing manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'
+[2.065s] running build
+[2.066s] running build_py
+[2.066s] copying hitachi_navigation/line_follower_test.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation
+[2.067s] copying hitachi_navigation/gui_launcher.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation
+[2.067s] copying hitachi_navigation/robot_localizer.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation
+[2.067s] running install
+[2.068s] running install_lib
+[2.072s] copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/line_follower_test.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+[2.072s] copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/gui_launcher.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+[2.073s] copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/robot_localizer.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+[2.073s] byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/line_follower_test.py to line_follower_test.cpython-310.pyc
+[2.082s] byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/gui_launcher.py to gui_launcher.cpython-310.pyc
+[2.083s] byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/robot_localizer.py to robot_localizer.cpython-310.pyc
+[2.091s] running install_data
+[2.092s] copying hitachi_navigation/gui.html -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/web
+[2.092s] running install_egg_info
+[2.096s] removing '/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation-0.0.1-py3.10.egg-info' (and everything under it)
+[2.096s] Copying ../../build/hitachi_navigation/hitachi_navigation.egg-info to /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation-0.0.1-py3.10.egg-info
+[2.099s] running install_scripts
+[2.146s] Installing aruco_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.146s] Installing line_follower_test script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.147s] Installing localization_validator script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.147s] Installing open_dashboard script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.147s] Installing robot_localizer script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.147s] Installing yellow_line_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.148s] writing list of installed files to '/home/ubuntu/Final_project/build/hitachi_navigation/install.log'
+[2.224s] Invoked command in '/home/ubuntu/Final_project/src/hitachi_navigation' returned '0': PYTHONPATH=/home/ubuntu/Final_project/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/hitachi_navigation build --build-base /home/ubuntu/Final_project/build/hitachi_navigation/build install --record /home/ubuntu/Final_project/build/hitachi_navigation/install.log --install-scripts $base/lib/hitachi_navigation --single-version-externally-managed install_data

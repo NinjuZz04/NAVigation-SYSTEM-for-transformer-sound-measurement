@@ -1,0 +1,127 @@
+[0.234s] DEBUG:colcon:Command line arguments: ['/usr/bin/colcon', 'build', '--symlink-install', '--packages-select', 'hitachi_navigation']
+[0.235s] DEBUG:colcon:Parsed command line arguments: Namespace(log_base=None, log_level=None, verb_name='build', build_base='build', install_base='install', merge_install=False, symlink_install=True, test_result_base=None, continue_on_error=False, executor='parallel', parallel_workers=8, event_handlers=None, ignore_user_meta=False, metas=['./colcon.meta'], base_paths=['.'], packages_ignore=None, packages_ignore_regex=None, paths=None, packages_up_to=None, packages_up_to_regex=None, packages_above=None, packages_above_and_dependencies=None, packages_above_depth=None, packages_select_by_dep=None, packages_skip_by_dep=None, packages_skip_up_to=None, packages_select_build_failed=False, packages_skip_build_finished=False, packages_select_test_failures=False, packages_skip_test_passed=False, packages_select=['hitachi_navigation'], packages_skip=None, packages_select_regex=None, packages_skip_regex=None, packages_start=None, packages_end=None, allow_overriding=[], cmake_args=None, cmake_target=None, cmake_target_skip_unavailable=False, cmake_clean_cache=False, cmake_clean_first=False, cmake_force_configure=False, ament_cmake_args=None, catkin_cmake_args=None, catkin_skip_building_tests=False, mixin_files=None, mixin=None, verb_parser=<colcon_mixin.mixin.mixin_argument.MixinArgumentDecorator object at 0xffffad953430>, verb_extension=<colcon_core.verb.build.BuildVerb object at 0xffffad952da0>, main=<bound method BuildVerb.main of <colcon_core.verb.build.BuildVerb object at 0xffffad952da0>>, mixin_verb=('build',))
+[0.588s] Level 1:colcon.colcon_core.package_discovery:discover_packages(colcon_meta) check parameters
+[0.588s] Level 1:colcon.colcon_core.package_discovery:discover_packages(recursive) check parameters
+[0.589s] Level 1:colcon.colcon_core.package_discovery:discover_packages(ignore) check parameters
+[0.589s] Level 1:colcon.colcon_core.package_discovery:discover_packages(path) check parameters
+[0.589s] Level 1:colcon.colcon_core.package_discovery:discover_packages(colcon_meta) discover
+[0.589s] Level 1:colcon.colcon_core.package_discovery:discover_packages(recursive) discover
+[0.589s] INFO:colcon.colcon_core.package_discovery:Crawling recursively for packages in '/home/ubuntu/Final_project/src'
+[0.589s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['ignore', 'ignore_ament_install']
+[0.589s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'ignore'
+[0.590s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'ignore_ament_install'
+[0.590s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['colcon_pkg']
+[0.590s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'colcon_pkg'
+[0.590s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['colcon_meta']
+[0.590s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'colcon_meta'
+[0.590s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['ros']
+[0.590s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'ros'
+[0.614s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['cmake', 'python']
+[0.614s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'cmake'
+[0.614s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'python'
+[0.614s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extensions ['python_setup_py']
+[0.614s] Level 1:colcon.colcon_core.package_identification:_identify(.) by extension 'python_setup_py'
+[0.614s] Level 1:colcon.colcon_core.package_identification:_identify(build) by extensions ['ignore', 'ignore_ament_install']
+[0.615s] Level 1:colcon.colcon_core.package_identification:_identify(build) by extension 'ignore'
+[0.615s] Level 1:colcon.colcon_core.package_identification:_identify(build) ignored
+[0.615s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extensions ['ignore', 'ignore_ament_install']
+[0.615s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extension 'ignore'
+[0.616s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extension 'ignore_ament_install'
+[0.616s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extensions ['colcon_pkg']
+[0.616s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extension 'colcon_pkg'
+[0.616s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extensions ['colcon_meta']
+[0.616s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extension 'colcon_meta'
+[0.616s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extensions ['ros']
+[0.616s] Level 1:colcon.colcon_core.package_identification:_identify(hitachi_navigation) by extension 'ros'
+[0.623s] DEBUG:colcon.colcon_core.package_identification:Package 'hitachi_navigation' with type 'ros.ament_python' and name 'hitachi_navigation'
+[0.623s] Level 1:colcon.colcon_core.package_identification:_identify(install) by extensions ['ignore', 'ignore_ament_install']
+[0.623s] Level 1:colcon.colcon_core.package_identification:_identify(install) by extension 'ignore'
+[0.623s] Level 1:colcon.colcon_core.package_identification:_identify(install) ignored
+[0.624s] Level 1:colcon.colcon_core.package_identification:_identify(log) by extensions ['ignore', 'ignore_ament_install']
+[0.624s] Level 1:colcon.colcon_core.package_identification:_identify(log) by extension 'ignore'
+[0.624s] Level 1:colcon.colcon_core.package_identification:_identify(log) ignored
+[0.624s] Level 1:colcon.colcon_core.package_discovery:discover_packages(recursive) using defaults
+[0.624s] Level 1:colcon.colcon_core.package_discovery:discover_packages(ignore) discover
+[0.624s] Level 1:colcon.colcon_core.package_discovery:discover_packages(ignore) using defaults
+[0.624s] Level 1:colcon.colcon_core.package_discovery:discover_packages(path) discover
+[0.624s] Level 1:colcon.colcon_core.package_discovery:discover_packages(path) using defaults
+[0.698s] Level 1:colcon.colcon_core.package_discovery:discover_packages(prefix_path) check parameters
+[0.698s] Level 1:colcon.colcon_core.package_discovery:discover_packages(prefix_path) discover
+[0.703s] DEBUG:colcon.colcon_installed_package_information.package_discovery:Found 11 installed packages in /home/ubuntu/test/install
+[0.704s] DEBUG:colcon.colcon_installed_package_information.package_discovery:Found 1 installed packages in /home/ubuntu/Final_project/src/install
+[0.706s] DEBUG:colcon.colcon_installed_package_information.package_discovery:Found 273 installed packages in /opt/ros/humble
+[0.709s] Level 1:colcon.colcon_core.package_discovery:discover_packages(prefix_path) using defaults
+[0.792s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'cmake_args' from command line to 'None'
+[0.792s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'cmake_target' from command line to 'None'
+[0.792s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'cmake_target_skip_unavailable' from command line to 'False'
+[0.793s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'cmake_clean_cache' from command line to 'False'
+[0.793s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'cmake_clean_first' from command line to 'False'
+[0.793s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'cmake_force_configure' from command line to 'False'
+[0.793s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'ament_cmake_args' from command line to 'None'
+[0.793s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'catkin_cmake_args' from command line to 'None'
+[0.793s] Level 5:colcon.colcon_core.verb:set package 'hitachi_navigation' build argument 'catkin_skip_building_tests' from command line to 'False'
+[0.793s] DEBUG:colcon.colcon_core.verb:Building package 'hitachi_navigation' with the following arguments: {'ament_cmake_args': None, 'build_base': '/home/ubuntu/Final_project/src/build/hitachi_navigation', 'catkin_cmake_args': None, 'catkin_skip_building_tests': False, 'cmake_args': None, 'cmake_clean_cache': False, 'cmake_clean_first': False, 'cmake_force_configure': False, 'cmake_target': None, 'cmake_target_skip_unavailable': False, 'install_base': '/home/ubuntu/Final_project/src/install/hitachi_navigation', 'merge_install': False, 'path': '/home/ubuntu/Final_project/src/hitachi_navigation', 'symlink_install': True, 'test_result_base': None}
+[0.793s] INFO:colcon.colcon_core.executor:Executing jobs using 'parallel' executor
+[0.796s] DEBUG:colcon.colcon_parallel_executor.executor.parallel:run_until_complete
+[0.796s] INFO:colcon.colcon_ros.task.ament_python.build:Building ROS package in '/home/ubuntu/Final_project/src/hitachi_navigation' with build type 'ament_python'
+[0.797s] Level 1:colcon.colcon_core.shell:create_environment_hook('hitachi_navigation', 'ament_prefix_path')
+[0.801s] INFO:colcon.colcon_core.plugin_system:Skipping extension 'colcon_core.shell.bat': Not used on non-Windows systems
+[0.801s] INFO:colcon.colcon_core.shell:Creating environment hook '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/hook/ament_prefix_path.ps1'
+[0.803s] INFO:colcon.colcon_core.shell:Creating environment descriptor '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/hook/ament_prefix_path.dsv'
+[0.804s] INFO:colcon.colcon_core.shell:Creating environment hook '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/hook/ament_prefix_path.sh'
+[0.805s] INFO:colcon.colcon_core.shell:Skip shell extension 'powershell' for command environment: Not usable outside of PowerShell
+[0.805s] DEBUG:colcon.colcon_core.shell:Skip shell extension 'dsv' for command environment
+[1.379s] INFO:colcon.colcon_core.task.python.build:Building Python package in '/home/ubuntu/Final_project/src/hitachi_navigation'
+[1.380s] INFO:colcon.colcon_core.shell:Skip shell extension 'powershell' for command environment: Not usable outside of PowerShell
+[1.380s] DEBUG:colcon.colcon_core.shell:Skip shell extension 'dsv' for command environment
+[2.120s] DEBUG:colcon.colcon_core.task.python.build:Available setuptools commands: dist_info, bdist_rpm, upload_docs, develop, build_clib, saveopts, sdist, rotate, build_ext, alias, build_scripts, test, egg_info, upload, install_scripts, bdist, symlink_data, install_headers, install_egg_info, build, bdist_egg, easy_install, setopt, build_py, bdist_wheel, check, install_data, clean, install, install_lib, bdist_dumb, register
+[2.749s] DEBUG:colcon.colcon_core.task.python.build:Available setuptools 'develop' options: --build-directory, --quiet, --dry-run, --multi-version, --always-copy, --no-find-links, --help, --allow-hosts, --editable, --user, --zip-ok, --egg-path, --script-dir, --index-url, --install-dir, --record, --verbose, --install-layout, --prefix, --find-links, --force-installation-into-system-dir, --upgrade, --site-dirs, --local-snapshots-ok, --always-unzip, --uninstall, --exclude-scripts, --optimize, --no-deps, --version, --no-user-cfg
+[2.751s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/share/ament_index/resource_index/packages/hitachi_navigation
+[2.751s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/package.xml
+[2.751s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/config/aruco_locations.csv
+[2.752s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/web/gui.html
+[2.752s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/lib/hitachi_navigation/aruco_detector
+[2.752s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/lib/hitachi_navigation/line_follower_test
+[2.753s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/lib/hitachi_navigation/localization_validator
+[2.753s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/lib/hitachi_navigation/open_dashboard
+[2.753s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/lib/hitachi_navigation/robot_localizer
+[2.753s] DEBUG:colcon.colcon_core.task.python.build:While undoing a previous installation files outside the Python library path are being ignored: /home/ubuntu/Final_project/src/install/hitachi_navigation/lib/hitachi_navigation/yellow_line_detector
+[2.758s] DEBUG:colcon.colcon_core.event_handler.log_command:Invoking command in '/home/ubuntu/Final_project/src/build/hitachi_navigation': PYTHONPATH=/home/ubuntu/Final_project/src/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/src/install/hitachi_navigation/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/ubuntu/Final_project/src/build/hitachi_navigation/build --no-deps symlink_data --force
+[3.755s] Level 1:colcon.colcon_core.shell:create_environment_hook('hitachi_navigation', 'pythonpath_develop')
+[3.756s] INFO:colcon.colcon_core.shell:Creating environment hook '/home/ubuntu/Final_project/src/build/hitachi_navigation/share/hitachi_navigation/hook/pythonpath_develop.ps1'
+[3.757s] DEBUG:colcon.colcon_core.event_handler.log_command:Invoked command in '/home/ubuntu/Final_project/src/build/hitachi_navigation' returned '0': PYTHONPATH=/home/ubuntu/Final_project/src/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/src/install/hitachi_navigation/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/ubuntu/Final_project/src/build/hitachi_navigation/build --no-deps symlink_data --force
+[3.758s] INFO:colcon.colcon_core.shell:Creating environment descriptor '/home/ubuntu/Final_project/src/build/hitachi_navigation/share/hitachi_navigation/hook/pythonpath_develop.dsv'
+[3.759s] INFO:colcon.colcon_core.shell:Creating environment hook '/home/ubuntu/Final_project/src/build/hitachi_navigation/share/hitachi_navigation/hook/pythonpath_develop.sh'
+[3.767s] Level 1:colcon.colcon_core.environment:checking '/home/ubuntu/Final_project/src/install/hitachi_navigation' for CMake module files
+[3.769s] Level 1:colcon.colcon_core.environment:checking '/home/ubuntu/Final_project/src/install/hitachi_navigation' for CMake config files
+[3.771s] Level 1:colcon.colcon_core.environment:checking '/home/ubuntu/Final_project/src/install/hitachi_navigation/lib'
+[3.772s] Level 1:colcon.colcon_core.environment:checking '/home/ubuntu/Final_project/src/install/hitachi_navigation/bin'
+[3.772s] Level 1:colcon.colcon_core.environment:checking '/home/ubuntu/Final_project/src/install/hitachi_navigation/lib/pkgconfig/hitachi_navigation.pc'
+[3.773s] Level 1:colcon.colcon_core.environment:checking '/home/ubuntu/Final_project/src/install/hitachi_navigation/lib/python3.10/site-packages'
+[3.773s] Level 1:colcon.colcon_core.shell:create_environment_hook('hitachi_navigation', 'pythonpath')
+[3.773s] INFO:colcon.colcon_core.shell:Creating environment hook '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/hook/pythonpath.ps1'
+[3.775s] INFO:colcon.colcon_core.shell:Creating environment descriptor '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/hook/pythonpath.dsv'
+[3.776s] INFO:colcon.colcon_core.shell:Creating environment hook '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/hook/pythonpath.sh'
+[3.778s] Level 1:colcon.colcon_core.environment:checking '/home/ubuntu/Final_project/src/install/hitachi_navigation/bin'
+[3.779s] Level 1:colcon.colcon_core.environment:create_environment_scripts_only(hitachi_navigation)
+[3.780s] INFO:colcon.colcon_core.shell:Creating package script '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/package.ps1'
+[3.783s] INFO:colcon.colcon_core.shell:Creating package descriptor '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/package.dsv'
+[3.785s] INFO:colcon.colcon_core.shell:Creating package script '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/package.sh'
+[3.787s] INFO:colcon.colcon_core.shell:Creating package script '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/package.bash'
+[3.790s] INFO:colcon.colcon_core.shell:Creating package script '/home/ubuntu/Final_project/src/install/hitachi_navigation/share/hitachi_navigation/package.zsh'
+[3.792s] Level 1:colcon.colcon_core.environment:create_file_with_runtime_dependencies(/home/ubuntu/Final_project/src/install/hitachi_navigation/share/colcon-core/packages/hitachi_navigation)
+[3.793s] DEBUG:colcon.colcon_parallel_executor.executor.parallel:closing loop
+[3.793s] DEBUG:colcon.colcon_parallel_executor.executor.parallel:loop closed
+[3.794s] DEBUG:colcon.colcon_parallel_executor.executor.parallel:run_until_complete finished with '0'
+[3.794s] DEBUG:colcon.colcon_core.event_reactor:joining thread
+[3.795s] DEBUG:colcon.colcon_core.event_reactor:joined thread
+[3.796s] INFO:colcon.colcon_core.shell:Creating prefix script '/home/ubuntu/Final_project/src/install/local_setup.ps1'
+[3.798s] INFO:colcon.colcon_core.shell:Creating prefix util module '/home/ubuntu/Final_project/src/install/_local_setup_util_ps1.py'
+[3.802s] INFO:colcon.colcon_core.shell:Creating prefix chain script '/home/ubuntu/Final_project/src/install/setup.ps1'
+[3.807s] INFO:colcon.colcon_core.shell:Creating prefix script '/home/ubuntu/Final_project/src/install/local_setup.sh'
+[3.808s] INFO:colcon.colcon_core.shell:Creating prefix util module '/home/ubuntu/Final_project/src/install/_local_setup_util_sh.py'
+[3.809s] INFO:colcon.colcon_core.shell:Creating prefix chain script '/home/ubuntu/Final_project/src/install/setup.sh'
+[3.813s] INFO:colcon.colcon_core.shell:Creating prefix script '/home/ubuntu/Final_project/src/install/local_setup.bash'
+[3.814s] INFO:colcon.colcon_core.shell:Creating prefix chain script '/home/ubuntu/Final_project/src/install/setup.bash'
+[3.817s] INFO:colcon.colcon_core.shell:Creating prefix script '/home/ubuntu/Final_project/src/install/local_setup.zsh'
+[3.818s] INFO:colcon.colcon_core.shell:Creating prefix chain script '/home/ubuntu/Final_project/src/install/setup.zsh'

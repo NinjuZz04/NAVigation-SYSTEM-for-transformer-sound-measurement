@@ -1,0 +1,60 @@
+[0.000000] (-) TimerEvent: {}
+[0.000603] (hitachi_navigation) JobQueued: {'identifier': 'hitachi_navigation', 'dependencies': OrderedDict()}
+[0.001072] (hitachi_navigation) JobStarted: {'identifier': 'hitachi_navigation'}
+[0.099445] (-) TimerEvent: {}
+[0.200102] (-) TimerEvent: {}
+[0.300689] (-) TimerEvent: {}
+[0.401278] (-) TimerEvent: {}
+[0.501856] (-) TimerEvent: {}
+[0.602429] (-) TimerEvent: {}
+[0.703037] (-) TimerEvent: {}
+[0.803637] (-) TimerEvent: {}
+[0.904248] (-) TimerEvent: {}
+[1.004840] (-) TimerEvent: {}
+[1.105437] (-) TimerEvent: {}
+[1.206052] (-) TimerEvent: {}
+[1.306738] (-) TimerEvent: {}
+[1.407385] (-) TimerEvent: {}
+[1.507991] (-) TimerEvent: {}
+[1.608564] (-) TimerEvent: {}
+[1.709122] (-) TimerEvent: {}
+[1.809703] (-) TimerEvent: {}
+[1.910344] (-) TimerEvent: {}
+[1.979948] (hitachi_navigation) Command: {'cmd': ['/usr/bin/python3', '-W', 'ignore:setup.py install is deprecated', '-W', 'ignore:easy_install command is deprecated', 'setup.py', 'develop', '--editable', '--build-directory', '/home/ubuntu/Final_project/build/hitachi_navigation/build', '--no-deps', 'symlink_data', '--force'], 'cwd': '/home/ubuntu/Final_project/build/hitachi_navigation', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('USER', 'ubuntu'), ('SSH_CLIENT', '192.168.1.102 48054 22'), ('LC_TIME', 'th_TH.UTF-8'), ('XDG_SESSION_TYPE', 'tty'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/home/ubuntu/test/install/tb3_interfaces/lib:/home/ubuntu/test/install/compressed_image_transport/lib:/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/aarch64-linux-gnu:/opt/ros/humble/lib'), ('MOTD_SHOWN', 'pam'), ('HOME', '/home/ubuntu'), ('OLDPWD', '/home/ubuntu/Final_project/src'), ('SSH_TTY', '/dev/pts/3'), ('ROS_PYTHON_VERSION', '3'), ('LC_MONETARY', 'th_TH.UTF-8'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('COLCON_PREFIX_PATH', '/home/ubuntu/Final_project/src/install:/home/ubuntu/test/install'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'ubuntu'), ('_', '/usr/bin/colcon'), ('ROS_VERSION', '2'), ('XDG_SESSION_CLASS', 'user'), ('TERM', 'xterm-256color'), ('XDG_SESSION_ID', '8'), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/home/ubuntu/.local/bin:/opt/ros/humble/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin'), ('LC_ADDRESS', 'th_TH.UTF-8'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('LANG', 'en_US.UTF-8'), ('LC_TELEPHONE', 'th_TH.UTF-8'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('ROS_DOMAIN_ID', '0'), ('AMENT_PREFIX_PATH', '/home/ubuntu/test/install/turtlebot3_simulations:/home/ubuntu/test/install/turtlebot3_manipulation_gazebo:/home/ubuntu/test/install/hitachi_project_environment:/home/ubuntu/test/install/turtlebot3_gazebo:/home/ubuntu/test/install/turtlebot3_fake_node:/home/ubuntu/test/install/tb3_tutorials:/home/ubuntu/test/install/tb3_interfaces:/home/ubuntu/test/install/hitachi_project_control:/home/ubuntu/test/install/hitachi_hardware:/home/ubuntu/test/install/custom_explorer:/home/ubuntu/test/install/compressed_image_transport:/home/ubuntu/Final_project/src/install/hitachi_navigation:/opt/ros/humble'), ('SHELL', '/bin/bash'), ('LC_NAME', 'th_TH.UTF-8'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('LC_MEASUREMENT', 'th_TH.UTF-8'), ('LC_IDENTIFICATION', 'th_TH.UTF-8'), ('PWD', '/home/ubuntu/Final_project/build/hitachi_navigation'), ('LC_ALL', 'en_US.UTF-8'), ('SSH_CONNECTION', '192.168.1.102 48054 192.168.1.101 22'), ('XDG_DATA_DIRS', '/usr/share/gnome:/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('PYTHONPATH', '/home/ubuntu/Final_project/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages:/home/ubuntu/Final_project/src/build/hitachi_navigation:/home/ubuntu/test/install/tb3_tutorials/lib/python3.10/site-packages:/home/ubuntu/test/install/tb3_interfaces/local/lib/python3.10/dist-packages:/home/ujualsin/ros2_ws/build/custom_explorer:/home/ubuntu/test/install/custom_explorer/lib/python3.10/site-packages:/home/ubuntu/Final_project/src/install/hitachi_navigation/lib/python3.10/site-packages:/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages'), ('LC_NUMERIC', 'th_TH.UTF-8'), ('LC_PAPER', 'th_TH.UTF-8'), ('COLCON', '1'), ('CMAKE_PREFIX_PATH', '/home/ubuntu/test/install/turtlebot3_simulations:/home/ubuntu/test/install/turtlebot3_manipulation_gazebo:/home/ubuntu/test/install/hitachi_project_environment:/home/ubuntu/test/install/turtlebot3_gazebo:/home/ubuntu/test/install/turtlebot3_fake_node:/home/ubuntu/test/install/tb3_interfaces:/home/ubuntu/test/install/hitachi_project_control:/home/ubuntu/test/install/hitachi_hardware:/home/ubuntu/test/install/compressed_image_transport')]), 'shell': False}
+[2.010600] (-) TimerEvent: {}
+[2.111281] (-) TimerEvent: {}
+[2.212005] (-) TimerEvent: {}
+[2.312759] (-) TimerEvent: {}
+[2.413546] (-) TimerEvent: {}
+[2.514345] (-) TimerEvent: {}
+[2.530252] (hitachi_navigation) StdoutLine: {'line': b'running develop\n'}
+[2.614499] (-) TimerEvent: {}
+[2.715197] (-) TimerEvent: {}
+[2.815861] (-) TimerEvent: {}
+[2.864425] (hitachi_navigation) StdoutLine: {'line': b'running egg_info\n'}
+[2.865090] (hitachi_navigation) StdoutLine: {'line': b'writing hitachi_navigation.egg-info/PKG-INFO\n'}
+[2.865447] (hitachi_navigation) StdoutLine: {'line': b'writing dependency_links to hitachi_navigation.egg-info/dependency_links.txt\n'}
+[2.865756] (hitachi_navigation) StdoutLine: {'line': b'writing entry points to hitachi_navigation.egg-info/entry_points.txt\n'}
+[2.866072] (hitachi_navigation) StdoutLine: {'line': b'writing requirements to hitachi_navigation.egg-info/requires.txt\n'}
+[2.866383] (hitachi_navigation) StdoutLine: {'line': b'writing top-level names to hitachi_navigation.egg-info/top_level.txt\n'}
+[2.870241] (hitachi_navigation) StdoutLine: {'line': b"reading manifest file 'hitachi_navigation.egg-info/SOURCES.txt'\n"}
+[2.871945] (hitachi_navigation) StdoutLine: {'line': b"writing manifest file 'hitachi_navigation.egg-info/SOURCES.txt'\n"}
+[2.875470] (hitachi_navigation) StdoutLine: {'line': b'running build_ext\n'}
+[2.875805] (hitachi_navigation) StdoutLine: {'line': b'Creating /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi-navigation.egg-link (link to .)\n'}
+[2.877594] (hitachi_navigation) StdoutLine: {'line': b'Installing aruco_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[2.877998] (hitachi_navigation) StdoutLine: {'line': b'Installing line_follower_test script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[2.878343] (hitachi_navigation) StdoutLine: {'line': b'Installing localization_validator script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[2.878635] (hitachi_navigation) StdoutLine: {'line': b'Installing open_dashboard script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[2.878928] (hitachi_navigation) StdoutLine: {'line': b'Installing robot_localizer script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[2.879215] (hitachi_navigation) StdoutLine: {'line': b'Installing yellow_line_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation\n'}
+[2.879514] (hitachi_navigation) StdoutLine: {'line': b'\n'}
+[2.879837] (hitachi_navigation) StdoutLine: {'line': b'Installed /home/ubuntu/Final_project/build/hitachi_navigation\n'}
+[2.880149] (hitachi_navigation) StdoutLine: {'line': b'running symlink_data\n'}
+[2.880435] (hitachi_navigation) StdoutLine: {'line': b'symbolically linking /home/ubuntu/Final_project/build/hitachi_navigation/resource/hitachi_navigation -> /home/ubuntu/Final_project/install/hitachi_navigation/share/ament_index/resource_index/packages\n'}
+[2.880728] (hitachi_navigation) StdoutLine: {'line': b'symbolically linking /home/ubuntu/Final_project/build/hitachi_navigation/package.xml -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation\n'}
+[2.881014] (hitachi_navigation) StdoutLine: {'line': b'symbolically linking /home/ubuntu/Final_project/build/hitachi_navigation/config/aruco_locations.csv -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/config\n'}
+[2.881245] (hitachi_navigation) StdoutLine: {'line': b'symbolically linking /home/ubuntu/Final_project/build/hitachi_navigation/hitachi_navigation/gui.html -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/web\n'}
+[2.916055] (-) TimerEvent: {}
+[2.970792] (hitachi_navigation) CommandEnded: {'returncode': 0}
+[3.009737] (hitachi_navigation) JobEnded: {'identifier': 'hitachi_navigation', 'rc': 0}
+[3.012574] (-) EventReactorShutdown: {}

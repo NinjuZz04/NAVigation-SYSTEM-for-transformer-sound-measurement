@@ -1,0 +1,30 @@
+[1.729s] Invoking command in '/home/ubuntu/Final_project/src/hitachi_navigation': PYTHONPATH=/home/ubuntu/Final_project/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/hitachi_navigation build --build-base /home/ubuntu/Final_project/build/hitachi_navigation/build install --record /home/ubuntu/Final_project/build/hitachi_navigation/install.log --install-scripts $base/lib/hitachi_navigation --single-version-externally-managed install_data
+[2.312s] running egg_info
+[2.314s] writing ../../build/hitachi_navigation/hitachi_navigation.egg-info/PKG-INFO
+[2.314s] writing dependency_links to ../../build/hitachi_navigation/hitachi_navigation.egg-info/dependency_links.txt
+[2.315s] writing entry points to ../../build/hitachi_navigation/hitachi_navigation.egg-info/entry_points.txt
+[2.316s] writing requirements to ../../build/hitachi_navigation/hitachi_navigation.egg-info/requires.txt
+[2.316s] writing top-level names to ../../build/hitachi_navigation/hitachi_navigation.egg-info/top_level.txt
+[2.321s] reading manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'
+[2.323s] writing manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'
+[2.324s] running build
+[2.324s] running build_py
+[2.325s] copying hitachi_navigation/yellow_line_detector.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation
+[2.326s] running install
+[2.326s] running install_lib
+[2.329s] copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/yellow_line_detector.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+[2.331s] byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/yellow_line_detector.py to yellow_line_detector.cpython-310.pyc
+[2.336s] running install_data
+[2.336s] copying hitachi_navigation/gui.html -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/web
+[2.336s] running install_egg_info
+[2.341s] removing '/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation-0.0.1-py3.10.egg-info' (and everything under it)
+[2.342s] Copying ../../build/hitachi_navigation/hitachi_navigation.egg-info to /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation-0.0.1-py3.10.egg-info
+[2.344s] running install_scripts
+[2.393s] Installing aruco_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.393s] Installing line_follower_test script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.394s] Installing localization_validator script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.394s] Installing open_dashboard script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.395s] Installing robot_localizer script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.395s] Installing yellow_line_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+[2.395s] writing list of installed files to '/home/ubuntu/Final_project/build/hitachi_navigation/install.log'
+[2.476s] Invoked command in '/home/ubuntu/Final_project/src/hitachi_navigation' returned '0': PYTHONPATH=/home/ubuntu/Final_project/build/hitachi_navigation/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/hitachi_navigation build --build-base /home/ubuntu/Final_project/build/hitachi_navigation/build install --record /home/ubuntu/Final_project/build/hitachi_navigation/install.log --install-scripts $base/lib/hitachi_navigation --single-version-externally-managed install_data

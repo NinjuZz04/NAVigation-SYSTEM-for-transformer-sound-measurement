@@ -1,0 +1,2 @@
+Invoking command in '/home/ubuntu/Final_project/src/hitachi_navigation': PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v
+Invoked command in '/home/ubuntu/Final_project/src/hitachi_navigation' returned '0': PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v

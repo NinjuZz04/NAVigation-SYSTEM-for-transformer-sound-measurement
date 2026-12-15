@@ -1,0 +1,7 @@
+[0.658s] Invoking command in '/home/ubuntu/Final_project/src/hitachi_navigation': PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v
+[0.759s] 
+[0.759s] ----------------------------------------------------------------------
+[0.759s] Ran 0 tests in 0.000s
+[0.760s] 
+[0.760s] OK
+[0.780s] Invoked command in '/home/ubuntu/Final_project/src/hitachi_navigation' returned '0': PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v

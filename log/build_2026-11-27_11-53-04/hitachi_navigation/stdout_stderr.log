@@ -1,0 +1,50 @@
+running develop
+Removing /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi-navigation.egg-link (link to .)
+running egg_info
+writing ../../build/hitachi_navigation/hitachi_navigation.egg-info/PKG-INFO
+writing dependency_links to ../../build/hitachi_navigation/hitachi_navigation.egg-info/dependency_links.txt
+writing entry points to ../../build/hitachi_navigation/hitachi_navigation.egg-info/entry_points.txt
+writing requirements to ../../build/hitachi_navigation/hitachi_navigation.egg-info/requires.txt
+writing top-level names to ../../build/hitachi_navigation/hitachi_navigation.egg-info/top_level.txt
+reading manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'
+writing manifest file '../../build/hitachi_navigation/hitachi_navigation.egg-info/SOURCES.txt'
+running build
+running build_py
+copying hitachi_navigation/line_follower_test.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation
+copying hitachi_navigation/gui_launcher.py -> /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation
+running install
+running install_lib
+creating /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/line_follower_test.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/gui_launcher.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/localization_validator.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/yellow_line_detector.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/__init__.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/robot_localizer.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/aruco_detector.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/pose_ekf.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+copying /home/ubuntu/Final_project/build/hitachi_navigation/build/lib/hitachi_navigation/marker_geometry.py -> /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/line_follower_test.py to line_follower_test.cpython-310.pyc
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/gui_launcher.py to gui_launcher.cpython-310.pyc
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/localization_validator.py to localization_validator.cpython-310.pyc
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/yellow_line_detector.py to yellow_line_detector.cpython-310.pyc
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/__init__.py to __init__.cpython-310.pyc
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/robot_localizer.py to robot_localizer.cpython-310.pyc
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/aruco_detector.py to aruco_detector.cpython-310.pyc
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/pose_ekf.py to pose_ekf.cpython-310.pyc
+byte-compiling /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation/marker_geometry.py to marker_geometry.cpython-310.pyc
+running install_data
+copying resource/hitachi_navigation -> /home/ubuntu/Final_project/install/hitachi_navigation/share/ament_index/resource_index/packages
+copying package.xml -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation
+copying config/aruco_locations.csv -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/config
+copying hitachi_navigation/gui.html -> /home/ubuntu/Final_project/install/hitachi_navigation/share/hitachi_navigation/web
+running install_egg_info
+Copying ../../build/hitachi_navigation/hitachi_navigation.egg-info to /home/ubuntu/Final_project/install/hitachi_navigation/lib/python3.10/site-packages/hitachi_navigation-0.0.1-py3.10.egg-info
+running install_scripts
+Installing aruco_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing line_follower_test script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing localization_validator script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing open_dashboard script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing robot_localizer script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+Installing yellow_line_detector script to /home/ubuntu/Final_project/install/hitachi_navigation/lib/hitachi_navigation
+writing list of installed files to '/home/ubuntu/Final_project/build/hitachi_navigation/install.log'

@@ -1,0 +1,8 @@
+[console_scripts]
+aruco_detector = hitachi_navigation.aruco_detector:main
+line_follower_test = hitachi_navigation.line_follower_test:main
+localization_validator = hitachi_navigation.localization_validator:main
+open_dashboard = hitachi_navigation.gui_launcher:main
+robot_localizer = hitachi_navigation.robot_localizer:main
+yellow_line_detector = hitachi_navigation.yellow_line_detector:main
+

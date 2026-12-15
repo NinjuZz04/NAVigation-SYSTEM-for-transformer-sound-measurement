@@ -1,0 +1,4290 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hitachi Navigation ROS 2 Dashboard</title>
+
+  <!-- Typography: Inter (UI) & JetBrains Mono (Tabular Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              bg: '#090c10',
+              panel: '#0f141b',
+              well: '#0b1016',
+              border: '#1d2733',
+              hover: '#161f2b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/roslib@1.4.1/build/roslib.min.js"></script>
+
+  <style>
+    /* =====================================================================
+     * 1. DESIGN TOKENS & STRICT ZERO-SCROLL PC VIEWPORT LOCK (1024x600 -> 4K)
+     * ===================================================================== */
+    :root {
+      --bg-root: #090c10;
+      --bg-panel: #0f141b;
+      --bg-well: #0b1016;
+      --border-1: #1d2733;
+      --border-hi: #2b3a4d;
+
+      --ekf-cyan: #1a91c6;
+      --qr-emerald: #10b981;
+      --dr-amber: #f59e0b;
+      --track-yellow: #facc15;
+      --stop-crimson: #ef4444;
+
+      /* Fluid spacing & typography scaled via clamp() for zero scrollbars */
+      --gap-main: clamp(6px, 0.7vw, 10px);
+      --pad-outer: clamp(6px, 0.7vmin, 10px);
+      --pad-card: clamp(6px, 0.92vmin, 11px);
+
+      --fs-brand: clamp(0.75rem, 0.92vw, 0.94rem);
+      --fs-card-h: clamp(0.64rem, 0.75vw, 0.79rem);
+      --fs-body: clamp(0.62rem, 0.72vw, 0.78rem);
+      --fs-micro: clamp(0.55rem, 0.62vw, 0.68rem);
+      --fs-metric: clamp(0.84rem, 1.35vmin, 1.30rem);
+      --fs-submetric: clamp(0.68rem, 1.02vmin, 0.94rem);
+      --fs-enc: clamp(0.78rem, 1.15vmin, 1.10rem);
+      --fs-node: clamp(0.52rem, 0.59vw, 0.66rem);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--bg-root);
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+     * 2. FOXGLOVE-INSPIRED 2-ZONE ASYMMETRIC SPATIAL OPERATOR COCKPIT
+     * ===================================================================== */
+    .cockpit-shell {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background-color: var(--bg-root);
+    }
+
+    /* Top Status Bar (~40px) */
+    .top-bar {
+      height: clamp(34px, 4.6vh, 42px);
+      min-height: 0;
+      min-width: 0;
+      padding: 0 clamp(10px, 1vw, 14px);
+      background-color: #0c1016;
+      border-bottom: 1px solid var(--border-1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    /* 2-Zone Asymmetric Workspace (~68% Hero / ~32% Right Telemetry Rail) */
+    .workspace-2zone {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(290px, 31vw, 390px);
+      gap: var(--gap-main);
+      padding: var(--pad-outer);
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Left Hero Spatial Stage */
+    .hero-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      border-radius: 10px;
+      background-color: #0a0e14;
+      border: 1px solid var(--border-1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    }
+
+    /* Dedicated Canvas Stage Wrapper (Observed by ResizeObserver — NEVER the canvas!) */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .canvas-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Floating Frosted Top-Left Picture-in-Picture (PiP) Card */
+    .pip-card {
+      position: absolute;
+      top: clamp(8px, 1.05vmin, 12px);
+      left: clamp(8px, 1.05vmin, 12px);
+      width: clamp(204px, 21.5vw, 330px);
+      aspect-ratio: 16 / 10;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      border-radius: 9px;
+      overflow: hidden;
+      background: rgba(15, 20, 27, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-hi);
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(0, 0, 0, 0.45);
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .pip-card:hover {
+      border-color: rgba(26, 145, 198, 0.55);
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.9), 0 0 14px rgba(26, 145, 198, 0.14);
+    }
+
+    .pip-header {
+      height: 24px;
+      flex-shrink: 0;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(9, 12, 16, 0.92);
+      border-bottom: 1px solid var(--border-1);
+    }
+
+    /* Frosted Floating HUD Pill Containers */
+    .hud-glass {
+      background: rgba(11, 16, 22, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-hi);
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.78);
+    }
+
+    /* Swap Transition Visual Pulse */
+    .swap-pulse {
+      animation: swapFlash 200ms ease-out;
+    }
+
+    @keyframes swapFlash {
+      0% { opacity: 0.62; }
+      100% { opacity: 1; }
+    }
+
+    /* Right Telemetry Rail */
+    .telemetry-rail {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 0.75vh, 9px);
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .ros-topics-dialog {
+      width: min(620px, calc(100vw - 24px));
+      max-width: none;
+      max-height: min(78dvh, 720px);
+      padding: 14px;
+      overflow: auto;
+      color: #e2e8f0;
+      background: #0f141b;
+      border: 1px solid #2b3a4d;
+      border-radius: 12px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72);
+    }
+
+    .ros-topics-dialog::backdrop {
+      background: rgba(3, 6, 10, 0.76);
+      backdrop-filter: blur(3px);
+    }
+
+    .ros-topic-group {
+      margin-top: 12px;
+    }
+
+    .ros-topic-group h3 {
+      margin: 0 0 5px;
+      color: #94a3b8;
+      font: 700 10px 'JetBrains Mono', monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .ros-topic-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(100px, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      min-height: 28px;
+      padding: 4px 7px;
+      border-top: 1px solid #1d2733;
+      font: 10px 'JetBrains Mono', monospace;
+    }
+
+    .ros-topic-row code {
+      overflow: hidden;
+      color: #cbd5e1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ros-topic-value {
+      overflow: hidden;
+      color: #f1f5f9;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ros-topic-status {
+      color: #94a3b8;
+      font-size: 9px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .ros-topic-status[data-state="live"],
+    .ros-topic-status[data-state="event"] {
+      color: #34d399;
+    }
+
+    .ros-topic-status[data-state="stale"],
+    .ros-topic-status[data-state="last-event"] {
+      color: #fbbf24;
+    }
+
+    .ros-topic-status[data-state="disconnected"] {
+      color: #f87171;
+    }
+
+    .cockpit-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-1);
+      border-radius: 10px;
+      padding: var(--pad-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(4px, 0.62vh, 8px);
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    /* Emerald Card Flash on Floor QR Lock */
+    .card-qr-flash {
+      border-color: rgba(16, 185, 129, 0.80) !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.24), inset 0 0 12px rgba(16, 185, 129, 0.08);
+    }
+
+    .data-well {
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-1);
+      border-radius: 7px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Fluid Typography Classes */
+    .fs-brand { font-size: var(--fs-brand); line-height: 1.15; }
+    .fs-card-h { font-size: var(--fs-card-h); line-height: 1.15; }
+    .fs-body { font-size: var(--fs-body); line-height: 1.15; }
+    .fs-micro { font-size: var(--fs-micro); line-height: 1.15; }
+    .fs-metric { font-size: var(--fs-metric); line-height: 1.05; }
+    .fs-submetric { font-size: var(--fs-submetric); line-height: 1.08; }
+    .fs-enc { font-size: var(--fs-enc); line-height: 1.05; }
+    .fs-node { font-size: var(--fs-node); line-height: 1.1; }
+
+    /* Segmented Floor QR Spacing Selector */
+    .spacing-btn {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: var(--fs-micro);
+      font-weight: 600;
+      color: #94a3b8;
+      background: transparent;
+      border: 1px solid transparent;
+      transition: all 140ms ease;
+      cursor: pointer;
+    }
+
+    .spacing-btn:hover {
+      color: #f1f5f9;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .spacing-btn.active {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.20);
+      border-color: rgba(16, 185, 129, 0.65);
+    }
+
+    /* Animated Differential-Drive Wheel Treads (Speed dynamically controlled in JS) */
+    .tread-anim {
+      stroke-dasharray: 3 3;
+      animation: treadRoll var(--tread-dur, 0.55s) linear infinite;
+    }
+
+    .tread-paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes treadRoll {
+      from { stroke-dashoffset: 6; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @media (max-width: 1080px) {
+      .subtitle-hide { display: none; }
+    }
+
+    /* Minimal theme with Hitachi Energy-inspired brand accents. */
+    :root {
+      --bg-root: #111827;
+      --bg-panel: #172033;
+      --bg-well: #111827;
+      --border-1: #263449;
+      --border-hi: #324158;
+      --gap-main: clamp(6px, 0.55vw, 8px);
+      --brand-red: #e60012;
+      --energy-green: #00a651;
+      --brand-blue: #1a91c6;
+      --ekf-cyan: var(--brand-blue);
+    }
+
+    html, body,
+    .cockpit-shell {
+      background: #111827;
+    }
+
+    .top-bar {
+      position: relative;
+      height: clamp(36px, 4.2vh, 40px);
+      background: #111827;
+      border-bottom-color: #263449;
+    }
+
+    .top-bar::after {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--brand-red), var(--brand-blue) 52%, var(--energy-green));
+      content: "";
+      pointer-events: none;
+    }
+
+    .workspace-2zone {
+      background: #111827;
+    }
+
+    .hero-viewport,
+    .cockpit-card,
+    .pip-card,
+    .hud-glass,
+    .data-well {
+      box-shadow: none;
+    }
+
+    .hero-viewport {
+      border-radius: 8px;
+      border-color: #263449;
+    }
+
+    .cockpit-card {
+      border-radius: 8px;
+      background: #172033;
+      border-color: #263449;
+      gap: clamp(4px, 0.5vh, 6px);
+    }
+
+    .data-well {
+      border-radius: 6px;
+      background: #111827;
+      border-color: #263449;
+    }
+
+    .pip-card {
+      border-radius: 7px;
+      background: rgba(23, 32, 51, 0.94);
+      border-color: #324158;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .pip-card:hover {
+      border-color: #4a5e78;
+      box-shadow: none;
+    }
+
+    .pip-header {
+      background: #111827;
+      border-bottom-color: #263449;
+    }
+
+    .hud-glass {
+      background: rgba(17, 24, 39, 0.92);
+      border-color: #324158;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .spacing-btn {
+      border-radius: 4px;
+    }
+
+    .spacing-btn.active {
+      color: #d1fae5;
+      background: #1f3b32;
+      border-color: #355c4e;
+    }
+
+    .spacing-btn:hover {
+      color: #e2e8f0;
+      background: #202d40;
+    }
+
+    .card-qr-flash {
+      border-color: #4ade80 !important;
+      box-shadow: none;
+    }
+
+    .bt-node {
+      border-radius: 5px !important;
+      box-shadow: none !important;
+    }
+
+    .bt-node[class*="bg-emerald-500/20"] {
+      background: rgba(0, 166, 81, 0.20);
+      border-color: var(--energy-green);
+      color: #6ee7b7;
+    }
+
+    .bt-node[class*="bg-[#1a91c6]"] {
+      background: rgba(26, 145, 198, 0.12);
+      border-color: rgba(26, 145, 198, 0.45);
+      color: #69c5e8;
+    }
+
+    .geometry-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 6px 8px;
+      border: 1px solid #324158;
+      border-radius: 6px;
+      color: #94a3b8;
+      font: 600 var(--fs-body)/1 'JetBrains Mono', monospace;
+    }
+
+    .geometry-field input {
+      width: 4em;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #e2e8f0;
+      font: inherit;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .geometry-apply {
+      min-height: 36px;
+      padding: 7px 12px;
+      border: 1px solid #355c4e;
+      border-radius: 5px;
+      background: #1f3b32;
+      color: #d1fae5;
+      font-size: var(--fs-body);
+    }
+
+    .geometry-apply:hover {
+      background: #28503f;
+    }
+
+    .geometry-field:focus-within,
+    .geometry-apply:focus-visible {
+      outline: 2px solid #34d399;
+      outline-offset: 1px;
+    }
+
+    .ros-mode-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid #324158;
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: #0b1016;
+      color: #cbd5e1;
+      font: 600 10px 'JetBrains Mono', monospace;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .ros-mode-button:focus-visible,
+    .manual-drive button:focus-visible {
+      outline: 2px solid #1a91c6;
+      outline-offset: 2px;
+    }
+
+    .manual-drive {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      min-height: 28px;
+    }
+
+    .manual-drive.active {
+      display: flex;
+    }
+
+    .manual-status {
+      display: none;
+    }
+
+    .manual-status.active {
+      display: block;
+    }
+
+    .manual-drive label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #cbd5e1;
+      font: 600 9px 'JetBrains Mono', monospace;
+      white-space: nowrap;
+    }
+
+    .manual-drive input {
+      accent-color: #f59e0b;
+      margin: 0;
+    }
+
+    .manual-drive-buttons {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .manual-drive button {
+      min-width: 24px;
+      min-height: 24px;
+      padding: 2px 6px;
+      border: 1px solid #324158;
+      border-radius: 5px;
+      background: #0b1016;
+      color: #e2e8f0;
+      font: 600 11px 'JetBrains Mono', monospace;
+      touch-action: none;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .manual-drive button:disabled,
+    .ros-mode-button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .live-camera-label {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      z-index: 2;
+      padding: 3px 6px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 4px;
+      background: rgba(9, 12, 16, 0.82);
+      color: #e2e8f0;
+      font: 600 9px 'JetBrains Mono', monospace;
+    }
+
+    @media (max-height: 700px) {
+      .geometry-field,
+      .geometry-apply {
+        min-height: 30px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+      }
+    }
+  </style>
+</head>
+
+<body class="select-none">
+  <!-- ===================================================================== -->
+  <!-- ROOT ZERO-SCROLL SPATIAL OPERATOR COCKPIT (100vw x 100dvh)            -->
+  <!-- ===================================================================== -->
+  <div class="cockpit-shell">
+
+    <!-- =================================================================== -->
+    <!-- TOP STATUS BAR (~40px)                                              -->
+    <!-- =================================================================== -->
+    <header class="top-bar">
+      <!-- Left: Brand Badge + Domain Subtitle -->
+      <div class="flex items-center gap-2 min-w-0 overflow-hidden">
+        <span id="brandDot" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)] shrink-0"></span>
+        <span class="font-mono fs-brand font-bold tracking-[0.07em] text-slate-100 whitespace-nowrap">
+          NAV-EKF MONITOR
+        </span>
+        <span class="subtitle-hide h-3 w-px bg-[#1d2733] shrink-0"></span>
+        <span class="subtitle-hide fs-body text-slate-400 font-medium truncate">
+          LINE FOLLOWING · ARUCO LOCALIZATION
+        </span>
+      </div>
+
+      <!-- Center: Live Subsystem Health Pills (CAM, LINE, ENC, EKF, BT) -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-obsidian-well border border-obsidian-border font-mono fs-micro font-semibold text-slate-300">
+          <span id="dotCam" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>CAM</span>
+        </div>
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-obsidian-well border border-obsidian-border font-mono fs-micro font-semibold text-slate-300">
+          <span id="dotLine" class="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
+          <span>LINE</span>
+        </div>
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-obsidian-well border border-obsidian-border font-mono fs-micro font-semibold text-slate-300">
+          <span id="dotEnc" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          <span>ENC</span>
+        </div>
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-obsidian-well border border-obsidian-border font-mono fs-micro font-semibold text-slate-300">
+          <span id="dotEkf" class="w-1.5 h-1.5 rounded-full bg-[#1a91c6]"></span>
+          <span>EKF</span>
+        </div>
+        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-obsidian-well border border-obsidian-border font-mono fs-micro font-semibold text-slate-300">
+          <span id="dotBt" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>BT</span>
+        </div>
+      </div>
+
+      <!-- Right: Mission Pill + Live Monospace Clock + Fullscreen (F) -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnRosMode" class="ros-mode-button" type="button" aria-pressed="false" title="Switch between simulation and live ROS 2 telemetry">
+          <span id="rosModeDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          <span id="rosModeText">SIM</span>
+        </button>
+        <button id="btnRosTopics" class="ros-mode-button hidden" type="button" aria-haspopup="dialog" title="Inspect topics published by the Hitachi Navigation nodes">
+          ROS TOPICS
+        </button>
+        <div id="missionPill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/45 text-emerald-400 font-mono fs-micro font-bold tracking-wider whitespace-nowrap">
+          <span id="missionDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="missionText">NAVIGATE</span>
+        </div>
+
+        <div class="px-2 py-0.5 rounded bg-obsidian-well border border-obsidian-border font-mono fs-micro font-medium text-slate-300 tabular-nums whitespace-nowrap">
+          <span id="clockText">2026-11-26 13:43:00</span>
+        </div>
+
+        <button
+          id="btnFullscreen"
+          type="button"
+          title="Toggle Fullscreen (F)"
+          aria-label="Toggle Fullscreen"
+          class="w-7 h-7 inline-flex items-center justify-center rounded bg-obsidian-well hover:bg-obsidian-hover active:scale-95 border border-obsidian-border hover:border-[#1a91c6]/60 text-slate-400 hover:text-[#1a91c6] transition cursor-pointer shrink-0"
+        >
+          <svg id="fsEnterIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+            <path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+          </svg>
+          <svg id="fsExitIcon" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3" /><path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+            <path d="M3 16h3a2 2 0 0 1 2 2v3" /><path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <dialog id="rosTopicsDialog" class="ros-topics-dialog" aria-labelledby="rosTopicsTitle">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 id="rosTopicsTitle" class="font-mono fs-card-h font-bold tracking-wider text-slate-100">ROS 2 NODE TOPICS</h2>
+          <p id="rosTopicsSummary" class="font-mono fs-micro text-slate-400 mt-1">Waiting for rosbridge connection</p>
+        </div>
+        <button id="btnCloseRosTopics" type="button" class="ros-mode-button" aria-label="Close ROS topic panel">Close</button>
+      </div>
+
+      <section class="ros-topic-group">
+        <h3>Yellow line detector</h3>
+        <div class="ros-topic-row" data-ros-static><code>/webcam/image/compressed</code><span class="ros-topic-value">Detector image input</span><span class="ros-topic-status">SOURCE</span></div>
+        <div class="ros-topic-row" data-ros-key="lineDetected" data-ros-seen="line"><code>/hardware/line_detected</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="lineError" data-ros-seen="line"><code>/hardware/line_error</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="lineWidth" data-ros-seen="lineWidth"><code>/hardware/line_width</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="lineY" data-ros-seen="lineY"><code>/hardware/line_y_position</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="lineNearError" data-ros-seen="lineNearError"><code>/hardware/line_near_error</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="lineFarError" data-ros-seen="lineFarError"><code>/hardware/line_far_error</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="lineNearDetected" data-ros-seen="lineNearDetected"><code>/hardware/line_near_detected</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="lineFarDetected" data-ros-seen="lineFarDetected"><code>/hardware/line_far_detected</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="lineImage" data-ros-seen="lineImage"><code>/hardware/yellow_line_debug/compressed</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+      </section>
+
+      <section class="ros-topic-group">
+        <h3>ArUco detector</h3>
+        <div class="ros-topic-row" data-ros-key="arucoId" data-ros-seen="aruco"><code>/aruco_id</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="arucoVisible" data-ros-seen="aruco"><code>/aruco_visible</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="arucoDistance" data-ros-seen="aruco"><code>/aruco_distance</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="arucoCloseId" data-ros-seen="arucoCloseId" data-ros-status-kind="event"><code>/aruco_close_id</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>NO EVENT</span></div>
+        <div class="ros-topic-row" data-ros-key="arucoPose" data-ros-seen="arucoPose"><code>/aruco_pose_camera</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="arucoImage" data-ros-seen="markerImage"><code>/aruco_debug_image/compressed</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+      </section>
+
+      <section class="ros-topic-group">
+        <h3>Odometry and localization</h3>
+        <div class="ros-topic-row" data-ros-key="odom" data-ros-seen="odom"><code id="rosOdomTopicName">/odom</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="robotPose" data-ros-seen="pose"><code>/robot_pose_map</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="localized" data-ros-seen="localized"><code>/localized</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="vizLocalizedPose" data-ros-seen="vizLocalizedPose"><code>/viz/localized_pose</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="vizOdomPose" data-ros-seen="vizOdomPose"><code>/viz/odom_only_pose</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="knownMarkers" data-ros-seen="knownMarkers"><code>/viz/known_markers</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+      </section>
+
+      <section class="ros-topic-group">
+        <h3>Line follower and command output</h3>
+        <div class="ros-topic-row" data-ros-static><code>/line_follower/set_enabled</code><span class="ros-topic-value">std_srvs/srv/SetBool</span><span class="ros-topic-status">SERVICE</span></div>
+        <div class="ros-topic-row" data-ros-key="follower" data-ros-seen="lineFollower"><code>/line_follower/enabled</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+        <div class="ros-topic-row" data-ros-key="cmdVel" data-ros-seen="cmdVel"><code id="rosCmdVelTopicName">/cmd_vel</code><span class="ros-topic-value" data-ros-value>--</span><span class="ros-topic-status" data-ros-status>WAITING</span></div>
+      </section>
+    </dialog>
+
+    <!-- =================================================================== -->
+    <!-- MAIN 2-ZONE ASYMMETRIC WORKSPACE                                    -->
+    <!-- =================================================================== -->
+    <main class="workspace-2zone">
+
+      <!-- ================================================================= -->
+      <!-- ZONE A: LEFT HERO SPATIAL STAGE (~68% WIDTH)                      -->
+      <!-- ================================================================= -->
+      <section class="hero-viewport">
+        <!-- Hero Full-Bleed Canvas Stage (Observed by ResizeObserver) -->
+        <div id="heroStage" class="canvas-stage">
+          <canvas id="heroCanvas"></canvas>
+        </div>
+
+        <!-- Floating Top-Left Picture-in-Picture (PiP) Swappable Card -->
+        <div id="pipCard" class="pip-card">
+          <div class="pip-header">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="pipDot" class="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0"></span>
+              <span id="pipTitle" class="font-mono fs-micro font-semibold tracking-wider text-slate-200 uppercase truncate">
+                FLOOR LINE CAMERA
+              </span>
+            </div>
+
+            <button
+              id="btnSwapView"
+              type="button"
+              title="Swap Hero & PiP Views (Tab)"
+              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-[#1a91c6]/20 border border-obsidian-border hover:border-[#1a91c6]/60 text-slate-300 hover:text-[#1a91c6] font-mono text-[10px] font-semibold transition cursor-pointer shrink-0"
+            >
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m16 3 4 4-4 4" /><path d="M20 7H4" />
+                <path d="m8 21-4-4 4-4" /><path d="M4 17h16" />
+              </svg>
+              <span>Swap</span>
+            </button>
+          </div>
+
+          <!-- PiP Canvas Stage (Observed by ResizeObserver; click to swap) -->
+          <div id="pipStage" class="canvas-stage flex-1 cursor-pointer" title="Click or press Tab to swap Hero & PiP">
+            <canvas id="pipCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Floating Top-Right Active View Mode & Floor QR Lock Chip -->
+        <div class="absolute top-2.5 right-2.5 z-20 flex items-center gap-2 pointer-events-none">
+          <div id="heroQrChip" class="hud-glass hidden items-center gap-1.5 px-2.5 py-1 rounded-md border-emerald-500/65 font-mono fs-micro font-semibold text-emerald-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="heroQrChipText">QR-01 LOCKED</span>
+          </div>
+
+          <div class="hud-glass inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono fs-micro font-medium text-slate-300">
+            <span id="heroViewDot" class="w-1.5 h-1.5 rounded-full bg-[#1a91c6]"></span>
+            <span id="heroViewLabel">2D EKF CONTOUR MAP · IEC 60076-10 · 20.00 m</span>
+          </div>
+        </div>
+
+        <!-- Floating Bottom-Left Bar: QR Spacing Toggle (1m | 2m | 4m) + Compact Legend -->
+        <div id="simMapControls" class="absolute bottom-2.5 left-2.5 z-20 hud-glass rounded-lg px-2.5 py-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 max-w-[66%]">
+          <div class="flex items-center gap-1.5">
+            <span class="font-mono fs-micro text-slate-300 font-semibold whitespace-nowrap">QR Spacing:</span>
+            <div class="inline-flex items-center p-0.5 rounded-md bg-obsidian-bg border border-obsidian-border">
+              <button type="button" data-spacing="1" class="spacing-btn active">1m</button>
+              <button type="button" data-spacing="2" class="spacing-btn">2m</button>
+              <button type="button" data-spacing="4" class="spacing-btn">4m</button>
+            </div>
+            <span id="qrCountLabel" class="font-mono fs-micro text-slate-400 whitespace-nowrap">20 QR · 1.00 m</span>
+          </div>
+
+          <span class="h-3.5 w-px bg-obsidian-border"></span>
+
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono fs-micro text-slate-300">
+            <span class="inline-flex items-center gap-1 whitespace-nowrap">
+              <span class="w-3 h-[3px] rounded-full bg-[#facc15]"></span>
+              <span>Yellow Track</span>
+            </span>
+            <span class="inline-flex items-center gap-1 whitespace-nowrap">
+              <span class="w-3 h-[2.5px] rounded-full bg-[#1a91c6] shadow-[0_0_6px_#1a91c6]"></span>
+              <span>EKF</span>
+            </span>
+            <span class="inline-flex items-center gap-1 whitespace-nowrap">
+              <span class="w-3 h-0 border-t-[2px] border-dashed border-[#f59e0b]"></span>
+              <span>DR Drift</span>
+            </span>
+            <span class="inline-flex items-center gap-1 whitespace-nowrap">
+              <span class="w-2.5 h-2.5 rounded-[2px] border border-emerald-400 bg-emerald-500/30"></span>
+              <span>Floor QR</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Floating Bottom-Right HUD Pill: Active Contour Segment + Lap Distance -->
+        <div class="absolute bottom-2.5 right-2.5 z-20 hud-glass rounded-lg px-2.5 py-1.5 flex items-center gap-2 font-mono fs-micro pointer-events-none">
+          <span id="segDot" class="w-1.5 h-1.5 rounded-full bg-[#facc15] shrink-0"></span>
+          <span id="valSegment" class="font-bold tracking-wider text-slate-100 whitespace-nowrap">BOTTOM STRAIGHT</span>
+          <span class="h-3 w-px bg-obsidian-border"></span>
+          <span id="valLapDist" class="text-[#1a91c6] font-semibold tabular-nums whitespace-nowrap">0.25 / 20.00 m</span>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ZONE B: RIGHT TELEMETRY RAIL (~32% WIDTH, 4 STACKED CARDS)        -->
+      <!-- ================================================================= -->
+      <aside class="telemetry-rail">
+
+        <!-- CARD 1: EKF POSE & FUSION -->
+        <section id="cardEkfPose" class="cockpit-card flex-[1.22]">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-1.5 h-3.5 rounded-full bg-[#1a91c6] shrink-0"></span>
+              <h2 id="poseTelemetryTitle" class="fs-card-h font-semibold uppercase tracking-wider text-slate-200 truncate">EKF Pose &amp; Fusion</h2>
+            </div>
+            <span id="ekfBadge" class="font-mono fs-micro font-semibold text-[#1a91c6] bg-[#1a91c6]/10 border border-[#1a91c6]/30 px-1.5 py-0.5 rounded whitespace-nowrap transition-colors">
+              QR-01 LOCKED
+            </span>
+          </div>
+
+          <!-- Top Row: X (m), Y (m), Heading (°) -->
+          <div class="grid grid-cols-3 gap-1.5 flex-1 min-h-0">
+            <div class="data-well px-2 py-1 flex flex-col justify-center">
+              <span class="font-mono fs-micro uppercase tracking-wider text-slate-400">X (m)</span>
+              <span id="valPoseX" class="font-mono fs-metric font-bold text-slate-100 tabular-nums mt-0.5">0.25</span>
+            </div>
+            <div class="data-well px-2 py-1 flex flex-col justify-center">
+              <span class="font-mono fs-micro uppercase tracking-wider text-slate-400">Y (m)</span>
+              <span id="valPoseY" class="font-mono fs-metric font-bold text-slate-100 tabular-nums mt-0.5">-2.14</span>
+            </div>
+            <div class="data-well px-2 py-1 flex flex-col justify-center">
+              <span class="font-mono fs-micro uppercase tracking-wider text-slate-400">Heading (°)</span>
+              <span id="valPoseHdg" class="font-mono fs-metric font-bold text-[#1a91c6] tabular-nums mt-0.5">0.0</span>
+            </div>
+          </div>
+
+          <!-- Compact Metrics Row: Loop %, DR Drift Δ, Line Err mm -->
+          <div class="grid grid-cols-3 gap-1.5 shrink-0">
+            <div class="data-well px-2 py-1 flex flex-col justify-center">
+              <span class="font-mono fs-micro text-slate-400 truncate">Loop %</span>
+              <span id="valLoopPct" class="font-mono fs-submetric font-bold text-emerald-300 tabular-nums mt-0.5">1.3%</span>
+            </div>
+            <div class="data-well px-2 py-1 flex flex-col justify-center">
+              <span class="font-mono fs-micro text-slate-400 truncate">DR Drift Δ</span>
+              <span id="valDrDrift" class="font-mono fs-submetric font-bold text-amber-300 tabular-nums mt-0.5">0.0 cm</span>
+            </div>
+            <div class="data-well px-2 py-1 flex flex-col justify-center">
+              <span class="font-mono fs-micro text-slate-400 truncate">Line Err</span>
+              <span id="valLineErr" class="font-mono fs-submetric font-bold text-yellow-300 tabular-nums mt-0.5">+0 mm</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD 2: WHEEL ENCODERS (DIFF-DRIVE: STRAIGHT vs. CORNER) -->
+        <section class="cockpit-card flex-[1.20]">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-1.5 h-3.5 rounded-full bg-amber-400 shrink-0"></span>
+              <h2 id="wheelTelemetryTitle" class="fs-card-h font-semibold uppercase tracking-wider text-slate-200 truncate">Wheel Encoders</h2>
+            </div>
+            <span id="driveModeBadge" class="font-mono fs-micro font-semibold text-[#1a91c6] bg-[#1a91c6]/10 border border-[#1a91c6]/30 px-1.5 py-0.5 rounded whitespace-nowrap">
+              STRAIGHT · vL ≈ vR
+            </span>
+          </div>
+
+          <!-- Left Wheel | Live SVG Chassis (Responds to Straight vs. Corner) | Right Wheel -->
+          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 flex-1 min-h-0">
+            <!-- Left Wheel -->
+            <div class="data-well h-full px-2 py-1 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-mono fs-micro text-slate-400">Left</span>
+                <span id="valVelL" class="font-mono fs-micro font-semibold text-[#1a91c6] tabular-nums">0.42 m/s</span>
+              </div>
+              <div class="flex items-baseline gap-1 min-w-0">
+                <span id="valTicksL" class="font-mono fs-enc font-bold text-slate-100 tabular-nums truncate">10400</span>
+                <span class="font-mono text-[9px] text-slate-500">tk</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/[0.05] overflow-hidden">
+                <div id="barVelL" class="h-full rounded-full bg-[#1a91c6] transition-[width] duration-100" style="width: 72%"></div>
+              </div>
+            </div>
+
+            <!-- Live SVG Differential-Drive Robot Chassis Graphic -->
+            <div class="flex items-center justify-center shrink-0">
+              <svg class="w-[46px] h-[58px]" viewBox="0 0 58 72" fill="none" aria-hidden="true">
+                <!-- Straight-Ahead Heading Arrow (Active on Straight Segments) -->
+                <g id="svgArrowStraight">
+                  <line x1="29" y1="15" x2="29" y2="5" stroke="#1a91c6" stroke-width="1.8" stroke-linecap="round" />
+                  <polygon points="29,2 25.5,7.5 32.5,7.5" fill="#1a91c6" />
+                </g>
+                <!-- Curved CCW Left-Turn Arrow (Active on 90° Rounded Corners) -->
+                <g id="svgArrowCorner" opacity="0">
+                  <path d="M29 15 Q28.5 6.5 19.5 6" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" fill="none" />
+                  <polygon points="16.5,6 22,3.2 21.5,9" fill="#f59e0b" />
+                </g>
+
+                <!-- Chassis Body -->
+                <rect x="14" y="16" width="30" height="43" rx="7" fill="#0b1016" stroke="#2b3a4d" stroke-width="1.5" />
+                <!-- Front Downward Floor Camera Bar -->
+                <rect x="22" y="16" width="14" height="4" rx="1.5" fill="#facc15" />
+                <!-- EKF Core Center -->
+                <circle cx="29" cy="37" r="5.5" fill="rgba(26,145,198,0.14)" stroke="#1a91c6" stroke-width="1.2" />
+                <circle cx="29" cy="37" r="1.8" fill="#1a91c6" />
+
+                <!-- Left Wheel -->
+                <rect id="svgRectL" x="4" y="24" width="7.5" height="26" rx="2.5" fill="#141c27" stroke="#1a91c6" stroke-width="1.2" />
+                <line id="svgWheelL" x1="7.75" y1="26" x2="7.75" y2="48" stroke="#1a91c6" stroke-width="2" class="tread-anim" style="--tread-dur: 0.48s;" />
+
+                <!-- Right Wheel -->
+                <rect id="svgRectR" x="46.5" y="24" width="7.5" height="26" rx="2.5" fill="#141c27" stroke="#1a91c6" stroke-width="1.2" />
+                <line id="svgWheelR" x1="50.25" y1="26" x2="50.25" y2="48" stroke="#1a91c6" stroke-width="2" class="tread-anim" style="--tread-dur: 0.48s;" />
+
+                <!-- Axle -->
+                <line x1="11.5" y1="37" x2="14" y2="37" stroke="#475569" stroke-width="1.8" />
+                <line x1="44" y1="37" x2="46.5" y2="37" stroke="#475569" stroke-width="1.8" />
+              </svg>
+            </div>
+
+            <!-- Right Wheel -->
+            <div class="data-well h-full px-2 py-1 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-mono fs-micro text-slate-400">Right</span>
+                <span id="valVelR" class="font-mono fs-micro font-semibold text-[#1a91c6] tabular-nums">0.42 m/s</span>
+              </div>
+              <div class="flex items-baseline gap-1 min-w-0">
+                <span id="valTicksR" class="font-mono fs-enc font-bold text-slate-100 tabular-nums truncate">10400</span>
+                <span class="font-mono text-[9px] text-slate-500">tk</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/[0.05] overflow-hidden">
+                <div id="barVelR" class="h-full rounded-full bg-[#1a91c6] transition-[width] duration-100" style="width: 72%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Linear v & Angular ω Control Outputs -->
+          <div class="data-well px-2.5 py-1 flex items-center justify-between gap-2 font-mono fs-micro shrink-0">
+            <span class="text-slate-400 whitespace-nowrap">v: <strong id="valLinV" class="text-slate-100 tabular-nums">0.42 m/s</strong></span>
+            <span class="h-3 w-px bg-obsidian-border"></span>
+            <span class="text-slate-400 whitespace-nowrap">ω: <strong id="valAngW" class="text-[#1a91c6] tabular-nums">+0.000 rad/s</strong></span>
+          </div>
+        </section>
+
+        <!-- CARD 3: BEHAVIOR TREE & LAP PROGRESS -->
+        <section class="cockpit-card flex-[0.96]">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-1.5 h-3.5 rounded-full bg-emerald-400 shrink-0"></span>
+              <h2 id="autonomyTitle" class="fs-card-h font-semibold uppercase tracking-wider text-slate-200 truncate">Behavior Tree</h2>
+            </div>
+            <span id="btActiveChip" class="font-mono fs-micro font-bold px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/45 text-emerald-300 whitespace-nowrap">
+              NAVIGATE
+            </span>
+          </div>
+
+          <!-- 4-Stage Pipeline: IDLE -> PLAN -> NAVIGATE -> ARRIVED -->
+          <div class="data-well px-1.5 py-1.5 flex items-center justify-between gap-1 shrink-0">
+            <div data-bt="IDLE" class="bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-semibold border transition-all">
+              <span class="bt-chk hidden text-[#1a91c6]">✓</span>
+              <span class="truncate">IDLE</span>
+            </div>
+            <span class="text-slate-600 font-mono text-[9px] shrink-0">→</span>
+            <div data-bt="PLAN" class="bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-semibold border transition-all">
+              <span class="bt-chk hidden text-[#1a91c6]">✓</span>
+              <span class="truncate">PLAN</span>
+            </div>
+            <span class="text-slate-600 font-mono text-[9px] shrink-0">→</span>
+            <div data-bt="NAVIGATE" class="bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-semibold border transition-all">
+              <span class="bt-chk hidden text-[#1a91c6]">✓</span>
+              <span class="truncate">NAVIGATE</span>
+            </div>
+            <span class="text-slate-600 font-mono text-[9px] shrink-0">→</span>
+            <div data-bt="ARRIVED" class="bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-semibold border transition-all">
+              <span class="bt-chk hidden text-[#1a91c6]">✓</span>
+              <span class="truncate">ARRIVED</span>
+            </div>
+          </div>
+
+          <!-- Rectangular Perimeter Lap Progress Bar (0% -> 100%, 20.00 m) -->
+          <div class="flex flex-col gap-1 shrink-0">
+            <div class="flex items-center justify-between gap-2 font-mono fs-micro">
+              <span id="btDesc" class="text-slate-300 truncate">Tracking yellow line · approaching QR-02</span>
+              <span id="btLapMeta" class="text-[#1a91c6] font-semibold tabular-nums whitespace-nowrap">1% · 0.25 / 20.00 m</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-obsidian-well border border-obsidian-border overflow-hidden">
+              <div id="btProgressBar" class="h-full rounded-full bg-gradient-to-r from-[#facc15] via-[#1a91c6] to-emerald-400 transition-[width] duration-120" style="width: 1.25%"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD 4: OPERATOR COMMAND DECK -->
+        <section class="cockpit-card flex-[0.88]">
+          <div id="simGeometryControls" class="geometry-controls flex items-center gap-1.5 shrink-0">
+            <span class="font-mono fs-micro text-slate-400 whitespace-nowrap">Transformer</span>
+            <label class="geometry-field">
+              <span>L</span>
+              <input id="dimensionLength" type="number" min="2" max="20" step="0.1" value="4.2" aria-label="Transformer length in meters" />
+              <span>m</span>
+            </label>
+            <label class="geometry-field">
+              <span>W</span>
+              <input id="dimensionWidth" type="number" min="2" max="12" step="0.1" value="2.2" aria-label="Transformer width in meters" />
+              <span>m</span>
+            </label>
+            <button id="btnApplyGeometry" type="button" class="geometry-apply font-mono fs-micro font-semibold transition cursor-pointer">Apply</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 flex-1 min-h-0">
+            <!-- Start / Resume -->
+            <button id="btnStart" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-semibold fs-body shadow-[0_0_16px_rgba(16,185,129,0.28)] transition cursor-pointer min-h-[26px]">
+              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+              <span id="btnStartLabel">Start</span>
+            </button>
+
+            <!-- Pause -->
+            <button id="btnPause" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 active:scale-[0.98] border border-amber-500/45 text-amber-300 font-semibold fs-body transition cursor-pointer min-h-[26px]">
+              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
+              <span>Pause</span>
+            </button>
+
+            <!-- Stop -->
+            <button id="btnStop" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 active:scale-[0.98] border border-red-500/50 text-red-400 font-semibold fs-body transition cursor-pointer min-h-[26px]">
+              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+              <span>Stop</span>
+            </button>
+
+            <!-- Reset -->
+            <button id="btnReset" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.11] active:scale-[0.98] border border-obsidian-border hover:border-slate-500 text-slate-200 font-semibold fs-body transition cursor-pointer min-h-[26px]">
+              <svg class="w-3.5 h-3.5 text-slate-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+              </svg>
+              <span>Reset</span>
+            </button>
+          </div>
+          <div id="manualDrive" class="manual-drive" role="group" aria-label="Manual robot drive">
+            <label><input id="manualArm" type="checkbox" disabled /> Arm manual</label>
+            <div class="manual-drive-buttons">
+              <button type="button" data-control="left" data-linear="0" data-angular="0.25" aria-label="Hold to turn left" disabled>←</button>
+              <button type="button" data-control="forward" data-linear="0.10" data-angular="0" aria-label="Hold to drive forward" disabled>↑</button>
+              <button type="button" data-control="backward" data-linear="-0.10" data-angular="0" aria-label="Hold to drive backward" disabled>↓</button>
+              <button type="button" data-control="right" data-linear="0" data-angular="-0.25" aria-label="Hold to turn right" disabled>→</button>
+              <button id="manualStop" type="button" aria-label="Stop manual drive" disabled>■</button>
+            </div>
+          </div>
+          <div id="manualStatus" class="manual-status font-mono fs-micro text-slate-400 text-center truncate" role="status" aria-live="polite"></div>
+
+          <!-- Compact Keyboard Shortcuts Hint -->
+          <div id="shortcutHint" class="text-center font-mono fs-micro text-slate-500 truncate shrink-0">
+            <span class="text-slate-400">Space</span>: Run/Pause ·
+            <span class="text-slate-400">R</span>: Reset ·
+            <span class="text-slate-400">Tab</span>: Swap ·
+            <span class="text-slate-400">F</span>: Fullscreen
+          </div>
+        </section>
+
+      </aside>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- IEC 60076-10 RECTANGULAR TRANSFORMER CONTOUR + FLOOR QR EKF ENGINE    -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      const params = new URLSearchParams(window.location.search);
+      const rosTopics = {
+        pose: '/robot_pose_map',
+        odom: params.get('odom') || '/odom',
+        cmdVel: params.get('cmd_vel') || '/cmd_vel',
+        followerEnabled: '/line_follower/enabled',
+        followerService: '/line_follower/set_enabled',
+        lineDetected: '/hardware/line_detected',
+        lineError: '/hardware/line_error',
+        lineWidth: '/hardware/line_width',
+        lineY: '/hardware/line_y_position',
+        lineNearError: '/hardware/line_near_error',
+        lineFarError: '/hardware/line_far_error',
+        lineNearDetected: '/hardware/line_near_detected',
+        lineFarDetected: '/hardware/line_far_detected',
+        markerId: '/aruco_id',
+        markerDistance: '/aruco_distance',
+        markerCloseId: '/aruco_close_id',
+        markerVisible: '/aruco_visible',
+        markerPose: '/aruco_pose_camera',
+        lineImage: '/hardware/yellow_line_debug/compressed',
+        markerImage: '/aruco_debug_image/compressed',
+        localized: '/localized',
+        vizLocalizedPose: '/viz/localized_pose',
+        vizOdomPose: '/viz/odom_only_pose',
+        knownMarkers: '/viz/known_markers',
+      };
+      const rosbridgeUrl = params.get('rosbridge')
+        || `ws://${window.location.hostname || 'localhost'}:9090`;
+      const lastRosSeen = Object.create(null);
+      const rosDiagnosticValues = Object.create(null);
+      const liveImages = { line: null, marker: null };
+      const livePoseTrace = [];
+      let liveMode = params.get('mode') === 'ros' || params.has('rosbridge');
+      let ros;
+      let rosConnected = false;
+      let livePoseReceived = false;
+      let rosConnectionMessage = '';
+      let reconnectTimer;
+      let manualPublisher;
+      let lineFollowing = null;
+      let followerRequestPending = false;
+      let manualTimer = null;
+      let manualLinear = 0;
+      let manualAngular = 0;
+      const activeManualInputs = new Map();
+      const directionByKey = {
+        ArrowUp: 'forward', w: 'forward', W: 'forward',
+        ArrowDown: 'backward', s: 'backward', S: 'backward',
+        ArrowLeft: 'left', a: 'left', A: 'left',
+        ArrowRight: 'right', d: 'right', D: 'right',
+      };
+
+      /* -------------------------------------------------------------------
+       * 1. TRANSFORMER & TRACK GEOMETRY
+       *    Route dimensions and perimeter are derived from editable
+       *    transformer dimensions while preserving a rounded 1 m clearance.
+       * ------------------------------------------------------------------- */
+      const TRACK = {
+        clearance: 0.4 + 2 / Math.PI,
+        Rc: 2 / Math.PI,
+        cornerLength: 1,
+        Lx: 0,
+        Ly: 0,
+        hx: 0,
+        hy: 0,
+        perimeter: 0,
+        halfOuterX: 0,
+        halfOuterY: 0,
+      };
+
+      const TX = {
+        halfW: 2.10,
+        halfD: 1.10,
+        height: 1.62,
+      };
+
+      function updateTrackGeometry() {
+        const cornerOffset = TRACK.clearance - TRACK.Rc;
+        TRACK.hx = TX.halfW + cornerOffset;
+        TRACK.hy = TX.halfD + cornerOffset;
+        TRACK.Lx = TRACK.hx * 2;
+        TRACK.Ly = TRACK.hy * 2;
+        TRACK.cornerLength = TRACK.Rc * Math.PI * 0.5;
+        TRACK.perimeter = 2 * TRACK.Lx + 2 * TRACK.Ly + 4 * TRACK.cornerLength;
+        TRACK.halfOuterX = TRACK.hx + TRACK.Rc;
+        TRACK.halfOuterY = TRACK.hy + TRACK.Rc;
+      }
+
+      updateTrackGeometry();
+
+      const ROBOT = {
+        wheelBase: 0.44,       // Differential drive axle track width L (m)
+        ticksPerMeter: 1600,   // Encoder resolution (ticks/m)
+        straightSpeed: 0.42,   // Cruise speed on straight segments (m/s)
+        cornerSpeed: 0.34,     // Smooth reduced cornering speed (m/s)
+        maxWheelSpeed: 0.58,   // Reference scale for wheel velocity micro-bars
+        tapeWidth: 0.16,       // Yellow floor line-tracking tape width (m)
+        qrPlateSize: 0.25,     // White flat floor QR plate width/length (m)
+        qrCodeSize: 0.205,     // Active QR matrix size on plate (m)
+        camHeight: 0.58,       // Downward camera height above floor (m)
+        camFwdOffset: 0.16,    // Forward mount offset from robot center (m)
+        camPitchRad: (29 * Math.PI) / 180, // ~29° downward camera pitch
+      };
+
+      /**
+       * C1-continuous arc-length sampler around the CCW rounded-rectangle
+       * contour, starting at START / FINISH on the bottom edge.
+       * Returns { x, y, theta, tx, ty, nx, ny, curvature, isCorner, segmentName }.
+       */
+      function sampleContour(sRaw) {
+        const u = ((sRaw % TRACK.perimeter) + TRACK.perimeter) % TRACK.perimeter;
+        const { hx, hy, Rc, halfOuterX, halfOuterY, Lx, Ly, cornerLength } = TRACK;
+
+        let x = 0;
+        let y = -halfOuterY;
+        let theta = 0;
+        let curvature = 0;
+        let isCorner = false;
+        let segmentName = 'BOTTOM STRAIGHT';
+
+        const rightCornerStart = hx + cornerLength;
+        const rightStraightEnd = rightCornerStart + Ly;
+        const topCornerStart = rightStraightEnd + cornerLength;
+        const topStraightEnd = topCornerStart + Lx;
+        const leftCornerStart = topStraightEnd + cornerLength;
+        const leftStraightEnd = leftCornerStart + Ly;
+        const bottomCornerStart = leftStraightEnd + cornerLength;
+
+        if (u < hx) {
+          // Bottom Straight (right half)
+          x = u;
+          y = -halfOuterY;
+          theta = 0;
+          segmentName = 'BOTTOM STRAIGHT';
+        } else if (u < rightCornerStart) {
+          // Corner BR (90° fillet, arc length 1.00 m)
+          const a = u - hx;
+          const phi = -Math.PI * 0.5 + a * Math.PI * 0.5;
+          x = hx + Rc * Math.cos(phi);
+          y = -hy + Rc * Math.sin(phi);
+          theta = phi + Math.PI * 0.5;
+          curvature = 1 / Rc;
+          isCorner = true;
+          segmentName = 'CORNER BR';
+        } else if (u < rightStraightEnd) {
+          const d = u - rightCornerStart;
+          x = halfOuterX;
+          y = -hy + d;
+          theta = Math.PI * 0.5;
+          segmentName = 'RIGHT STRAIGHT';
+        } else if (u < topCornerStart) {
+          // Corner TR (90° fillet, arc length 1.00 m)
+          const a = u - rightStraightEnd;
+          const phi = a * Math.PI * 0.5;
+          x = hx + Rc * Math.cos(phi);
+          y = hy + Rc * Math.sin(phi);
+          theta = phi + Math.PI * 0.5;
+          curvature = 1 / Rc;
+          isCorner = true;
+          segmentName = 'CORNER TR';
+        } else if (u < topStraightEnd) {
+          const d = u - topCornerStart;
+          x = hx - d;
+          y = halfOuterY;
+          theta = Math.PI;
+          segmentName = 'TOP STRAIGHT';
+        } else if (u < leftCornerStart) {
+          // Corner TL (90° fillet, arc length 1.00 m)
+          const a = u - topStraightEnd;
+          const phi = Math.PI * 0.5 + a * Math.PI * 0.5;
+          x = -hx + Rc * Math.cos(phi);
+          y = hy + Rc * Math.sin(phi);
+          theta = phi + Math.PI * 0.5;
+          curvature = 1 / Rc;
+          isCorner = true;
+          segmentName = 'CORNER TL';
+        } else if (u < leftStraightEnd) {
+          const d = u - leftCornerStart;
+          x = -halfOuterX;
+          y = hy - d;
+          theta = Math.PI * 1.5;
+          segmentName = 'LEFT STRAIGHT';
+        } else if (u < bottomCornerStart) {
+          // Corner BL (90° fillet, arc length 1.00 m)
+          const a = u - leftStraightEnd;
+          const phi = Math.PI + a * Math.PI * 0.5;
+          x = -hx + Rc * Math.cos(phi);
+          y = -hy + Rc * Math.sin(phi);
+          theta = phi + Math.PI * 0.5;
+          curvature = 1 / Rc;
+          isCorner = true;
+          segmentName = 'CORNER BL';
+        } else {
+          // Bottom Straight (left half)
+          const d = u - bottomCornerStart;
+          x = -hx + d;
+          y = -halfOuterY;
+          theta = 0;
+          segmentName = 'BOTTOM STRAIGHT';
+        }
+
+        const tx = Math.cos(theta);
+        const ty = Math.sin(theta);
+        // Exact smooth outward unit normal away from center transformer
+        const nx = Math.sin(theta);
+        const ny = -Math.cos(theta);
+
+        return { x, y, theta, tx, ty, nx, ny, curvature, isCorner, segmentName };
+      }
+
+      /* -------------------------------------------------------------------
+       * 2. FLOOR QR CODE GENERATOR ALONG THE RECTANGULAR TRACK
+       *    Markers are spread evenly around the perimeter; the actual interval
+       *    may be slightly shorter than the selected nominal spacing.
+       *    QR-01 is always placed at START / FINISH (s = 0.00 m)
+       * ------------------------------------------------------------------- */
+      function buildFloorQrLandmarks(spacingMeters) {
+        const count = Math.ceil(TRACK.perimeter / spacingMeters);
+        const actualSpacing = TRACK.perimeter / count;
+        const list = [];
+
+        for (let i = 0; i < count; i++) {
+          const sPos = i * actualSpacing;
+          const pt = sampleContour(sPos);
+
+          // Deterministic 7x7 QR matrix with authentic 3-corner finder squares
+          const grid = Array.from({ length: 7 }, () => Array(7).fill(0));
+          const stampFinder = (r0, c0) => {
+            for (let r = 0; r < 3; r++) {
+              for (let c = 0; c < 3; c++) {
+                const isEdge = r === 0 || r === 2 || c === 0 || c === 2;
+                const isCenter = r === 1 && c === 1;
+                grid[r0 + r][c0 + c] = (isEdge || isCenter) ? 1 : 0;
+              }
+            }
+          };
+          stampFinder(0, 0);
+          stampFinder(0, 4);
+          stampFinder(4, 0);
+
+          let seed = (i + 1) * 2654435761;
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 7; c++) {
+              const inFinder = (r < 3 && c < 3) || (r < 3 && c > 3) || (r > 3 && c < 3);
+              if (inFinder) continue;
+              seed = (seed * 1664525 + 1013904223) >>> 0;
+              grid[r][c] = (seed >>> 29) & 1;
+            }
+          }
+
+          list.push({
+            id: `QR-${String(i + 1).padStart(2, '0')}`,
+            index: i,
+            s: sPos,
+            x: pt.x,
+            y: pt.y,
+            theta: pt.theta,
+            tx: pt.tx,
+            ty: pt.ty,
+            nx: pt.nx,
+            ny: pt.ny,
+            isCorner: pt.isCorner,
+            grid,
+            passed: false,
+            flash: 0,
+          });
+        }
+        return list;
+      }
+
+      /* -------------------------------------------------------------------
+       * 3. CORE SIMULATION & UI STATE
+       * ------------------------------------------------------------------- */
+      const state = {
+        primaryView: 'map',    // 'map' | 'camera' (swappable via Tab / Swap / PiP click)
+        qrSpacing: 1,          // 1 | 2 | 4 meters
+        floorQrs: buildFloorQrLandmarks(1),
+
+        runMode: 'running',    // 'running' | 'paused' | 'stopped' | 'arrived'
+        btState: 'NAVIGATE',   // 'IDLE' | 'PLAN' | 'NAVIGATE' | 'ARRIVED'
+        phaseTimer: 0,
+        simTime: 0,
+        lastTs: 0,
+
+        // True contour position along the dynamically sized route.
+        s: 0.25,
+        trueX: 0.25,
+        trueY: -TRACK.halfOuterY,
+        trueTheta: 0,
+        segmentName: 'BOTTOM STRAIGHT',
+        inCorner: false,
+
+        // EKF-Fused State Vector r_k = [x, y, theta]
+        ekfX: 0.25,
+        ekfY: -TRACK.halfOuterY,
+        ekfTheta: 0,
+        ekfLatDrift: 0,
+        ekfLonDrift: 0,
+        sigma: 0.025,          // EKF uncertainty standard deviation (m)
+        lineErrorM: 0,         // Cross-track lateral error relative to yellow line (m)
+
+        // Dead-Reckoning Priori Drift Segment (diverges between floor QRs, especially on corners)
+        drX: 0.25,
+        drY: -TRACK.halfOuterY,
+        drTheta: 0,
+        drDriftCm: 0,
+        drSegments: [],
+        activeDrSegment: [],
+
+        // EKF-Corrected Trajectory Trace
+        ekfTrace: [],
+
+        // Differential-Drive Kinematics & Wheel Encoders
+        linVel: ROBOT.straightSpeed,
+        angVel: 0,
+        velL: ROBOT.straightSpeed,
+        velR: ROBOT.straightSpeed,
+        ticksL: 10400,
+        ticksR: 10400,
+
+        // Floor QR Detection & Lock Feedback
+        activeCamQr: null,
+        lastLockedIndex: 0,
+        ekfFlashTimer: 0.65,
+        ekfRipple: 0,
+        lastLockedQrId: 'QR-01',
+        markerId: null,
+        markerDistance: null,
+        markerVisible: false,
+        liveLineDetected: null,
+        liveLineError: null,
+        localized: null,
+      };
+
+      /* -------------------------------------------------------------------
+       * 4. DOM REFERENCES & RESIZEOBSERVER CANVAS PIPELINE
+       * ------------------------------------------------------------------- */
+      const dom = {
+        brandDot: document.getElementById('brandDot'),
+        dotCam: document.getElementById('dotCam'),
+        dotLine: document.getElementById('dotLine'),
+        dotEnc: document.getElementById('dotEnc'),
+        dotEkf: document.getElementById('dotEkf'),
+        dotBt: document.getElementById('dotBt'),
+
+        missionPill: document.getElementById('missionPill'),
+        missionDot: document.getElementById('missionDot'),
+        missionText: document.getElementById('missionText'),
+        btnRosMode: document.getElementById('btnRosMode'),
+        btnRosTopics: document.getElementById('btnRosTopics'),
+        rosTopicsDialog: document.getElementById('rosTopicsDialog'),
+        rosTopicsSummary: document.getElementById('rosTopicsSummary'),
+        btnCloseRosTopics: document.getElementById('btnCloseRosTopics'),
+        rosTopicRows: document.querySelectorAll('.ros-topic-row'),
+        rosModeDot: document.getElementById('rosModeDot'),
+        rosModeText: document.getElementById('rosModeText'),
+        clockText: document.getElementById('clockText'),
+        btnFullscreen: document.getElementById('btnFullscreen'),
+        fsEnterIcon: document.getElementById('fsEnterIcon'),
+        fsExitIcon: document.getElementById('fsExitIcon'),
+
+        heroStage: document.getElementById('heroStage'),
+        heroCanvas: document.getElementById('heroCanvas'),
+        pipCard: document.getElementById('pipCard'),
+        pipStage: document.getElementById('pipStage'),
+        pipCanvas: document.getElementById('pipCanvas'),
+        pipDot: document.getElementById('pipDot'),
+        pipTitle: document.getElementById('pipTitle'),
+        btnSwapView: document.getElementById('btnSwapView'),
+
+        heroViewDot: document.getElementById('heroViewDot'),
+        heroViewLabel: document.getElementById('heroViewLabel'),
+        heroQrChip: document.getElementById('heroQrChip'),
+        heroQrChipText: document.getElementById('heroQrChipText'),
+        spacingBtns: document.querySelectorAll('.spacing-btn'),
+        qrCountLabel: document.getElementById('qrCountLabel'),
+        dimensionLength: document.getElementById('dimensionLength'),
+        dimensionWidth: document.getElementById('dimensionWidth'),
+        btnApplyGeometry: document.getElementById('btnApplyGeometry'),
+        segDot: document.getElementById('segDot'),
+        valSegment: document.getElementById('valSegment'),
+        valLapDist: document.getElementById('valLapDist'),
+
+        cardEkfPose: document.getElementById('cardEkfPose'),
+        poseTelemetryTitle: document.getElementById('poseTelemetryTitle'),
+        ekfBadge: document.getElementById('ekfBadge'),
+        valPoseX: document.getElementById('valPoseX'),
+        valPoseY: document.getElementById('valPoseY'),
+        valPoseHdg: document.getElementById('valPoseHdg'),
+        valLoopPct: document.getElementById('valLoopPct'),
+        valDrDrift: document.getElementById('valDrDrift'),
+        valLineErr: document.getElementById('valLineErr'),
+
+        driveModeBadge: document.getElementById('driveModeBadge'),
+        wheelTelemetryTitle: document.getElementById('wheelTelemetryTitle'),
+        valVelL: document.getElementById('valVelL'),
+        valVelR: document.getElementById('valVelR'),
+        valTicksL: document.getElementById('valTicksL'),
+        valTicksR: document.getElementById('valTicksR'),
+        barVelL: document.getElementById('barVelL'),
+        barVelR: document.getElementById('barVelR'),
+        svgArrowStraight: document.getElementById('svgArrowStraight'),
+        svgArrowCorner: document.getElementById('svgArrowCorner'),
+        svgRectL: document.getElementById('svgRectL'),
+        svgRectR: document.getElementById('svgRectR'),
+        svgWheelL: document.getElementById('svgWheelL'),
+        svgWheelR: document.getElementById('svgWheelR'),
+        valLinV: document.getElementById('valLinV'),
+        valAngW: document.getElementById('valAngW'),
+
+        btActiveChip: document.getElementById('btActiveChip'),
+        autonomyTitle: document.getElementById('autonomyTitle'),
+        btNodes: document.querySelectorAll('.bt-node'),
+        btDesc: document.getElementById('btDesc'),
+        btLapMeta: document.getElementById('btLapMeta'),
+        btProgressBar: document.getElementById('btProgressBar'),
+
+        btnStart: document.getElementById('btnStart'),
+        btnStartLabel: document.getElementById('btnStartLabel'),
+        btnPause: document.getElementById('btnPause'),
+        btnStop: document.getElementById('btnStop'),
+        btnReset: document.getElementById('btnReset'),
+        manualDrive: document.getElementById('manualDrive'),
+        manualArm: document.getElementById('manualArm'),
+        manualStatus: document.getElementById('manualStatus'),
+        manualStop: document.getElementById('manualStop'),
+        manualControls: document.querySelectorAll('.manual-drive button[data-linear]'),
+        simMapControls: document.getElementById('simMapControls'),
+        simGeometryControls: document.getElementById('simGeometryControls'),
+        shortcutHint: document.getElementById('shortcutHint'),
+      };
+
+      const heroCtx = dom.heroCanvas.getContext('2d');
+      const pipCtx = dom.pipCanvas.getContext('2d');
+
+      const stageDims = {
+        hero: { w: 1, h: 1 },
+        pip: { w: 1, h: 1 },
+      };
+
+      /**
+       * High-DPI canvas synchronization observed STRICTLY via wrapper .canvas-stage divs.
+       */
+      function syncCanvas(canvas, ctx, stageEl, slot) {
+        if (!canvas || !ctx || !stageEl) return false;
+        const rect = stageEl.getBoundingClientRect();
+        const cssW = Math.max(1, rect.width);
+        const cssH = Math.max(1, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        slot.w = cssW;
+        slot.h = cssH;
+
+        const targetW = Math.max(1, Math.floor(cssW * dpr));
+        const targetH = Math.max(1, Math.floor(cssH * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return true;
+      }
+
+      function syncAllAndDraw() {
+        syncCanvas(dom.heroCanvas, heroCtx, dom.heroStage, stageDims.hero);
+        syncCanvas(dom.pipCanvas, pipCtx, dom.pipStage, stageDims.pip);
+        renderAllViews();
+      }
+
+      function setupResizeObservers() {
+        try {
+          if (typeof ResizeObserver !== 'undefined') {
+            const roHero = new ResizeObserver(() => {
+              if (syncCanvas(dom.heroCanvas, heroCtx, dom.heroStage, stageDims.hero)) {
+                renderAllViews();
+              }
+            });
+            const roPip = new ResizeObserver(() => {
+              if (syncCanvas(dom.pipCanvas, pipCtx, dom.pipStage, stageDims.pip)) {
+                renderAllViews();
+              }
+            });
+            roHero.observe(dom.heroStage);
+            roPip.observe(dom.pipStage);
+          }
+        } catch (err) {
+          console.warn('ResizeObserver setup warning:', err);
+        }
+        window.addEventListener('resize', syncAllAndDraw);
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. MISSION LIFECYCLE, SPACING SWITCHER & VIEW SWAP
+       * ------------------------------------------------------------------- */
+      function resetMission(mode = 'idle') {
+        const isLivelyBoot = mode === 'boot';
+        const startS = isLivelyBoot ? 0.25 : 0.0;
+        const pt = sampleContour(startS);
+
+        state.s = startS;
+        state.trueX = pt.x;
+        state.trueY = pt.y;
+        state.trueTheta = pt.theta;
+        state.segmentName = pt.segmentName;
+        state.inCorner = pt.isCorner;
+
+        state.ekfX = pt.x;
+        state.ekfY = pt.y;
+        state.ekfTheta = pt.theta;
+        state.ekfLatDrift = 0;
+        state.ekfLonDrift = 0;
+        state.sigma = 0.024;
+        state.lineErrorM = 0;
+
+        state.drX = pt.x;
+        state.drY = pt.y;
+        state.drTheta = pt.theta;
+        state.drDriftCm = 0;
+        state.drSegments = [];
+
+        if (isLivelyBoot) {
+          const home = sampleContour(0);
+          state.ekfTrace = [{ x: home.x, y: home.y }, { x: pt.x, y: pt.y }];
+          state.activeDrSegment = [{ x: home.x, y: home.y }, { x: pt.x, y: pt.y }];
+        } else {
+          state.ekfTrace = [{ x: pt.x, y: pt.y }];
+          state.activeDrSegment = [{ x: pt.x, y: pt.y }];
+        }
+
+        state.ticksL = 10000 + Math.round(startS * ROBOT.ticksPerMeter);
+        state.ticksR = 10000 + Math.round(startS * ROBOT.ticksPerMeter);
+        state.linVel = isLivelyBoot ? ROBOT.straightSpeed : 0;
+        state.angVel = 0;
+        state.velL = isLivelyBoot ? ROBOT.straightSpeed : 0;
+        state.velR = isLivelyBoot ? ROBOT.straightSpeed : 0;
+
+        state.floorQrs.forEach((qr, idx) => {
+          qr.passed = isLivelyBoot && idx === 0;
+          qr.flash = isLivelyBoot && idx === 0 ? 0.6 : 0;
+        });
+
+        state.activeCamQr = null;
+        state.lastLockedIndex = isLivelyBoot ? 0 : -1;
+        state.ekfFlashTimer = isLivelyBoot ? 0.85 : 0;
+        state.ekfRipple = isLivelyBoot ? 0.65 : 0;
+        state.lastLockedQrId = 'QR-01';
+        state.phaseTimer = 0;
+
+        if (isLivelyBoot) {
+          state.runMode = 'running';
+          state.btState = 'NAVIGATE';
+        } else if (mode === 'plan') {
+          state.runMode = 'running';
+          state.btState = 'PLAN';
+        } else {
+          state.runMode = 'stopped';
+          state.btState = 'IDLE';
+        }
+        updateTelemetryDom();
+      }
+
+      function startOrResume() {
+        if (liveMode) {
+          requestLineFollower(true, 'Start');
+          return;
+        }
+        if (state.runMode === 'running') return;
+        if (state.btState === 'IDLE' || state.btState === 'ARRIVED') {
+          resetMission('plan');
+          return;
+        }
+        state.runMode = 'running';
+        updateTelemetryDom();
+      }
+
+      function pauseMission() {
+        if (liveMode) {
+          requestLineFollower(false, 'Pause');
+          return;
+        }
+        if (state.runMode !== 'running') return;
+        state.runMode = 'paused';
+        state.linVel = 0;
+        state.angVel = 0;
+        state.velL = 0;
+        state.velR = 0;
+        updateTelemetryDom();
+      }
+
+      function stopMission() {
+        if (liveMode) {
+          requestLineFollower(false, 'Stop');
+          return;
+        }
+        state.runMode = 'stopped';
+        state.linVel = 0;
+        state.angVel = 0;
+        state.velL = 0;
+        state.velR = 0;
+        updateTelemetryDom();
+      }
+
+      function setFloorQrSpacing(meters) {
+        state.qrSpacing = meters;
+        state.floorQrs = buildFloorQrLandmarks(meters);
+
+        state.floorQrs.forEach((qr) => {
+          if (qr.s <= state.s - 0.12) qr.passed = true;
+        });
+        state.lastLockedIndex = -1;
+
+        dom.spacingBtns.forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.spacing) === meters);
+        });
+        updateQrCountLabel();
+        renderAllViews();
+      }
+
+      function updateQrCountLabel() {
+        const actualSpacing = TRACK.perimeter / state.floorQrs.length;
+        dom.qrCountLabel.textContent = `${state.floorQrs.length} QR · ${actualSpacing.toFixed(2)} m`;
+      }
+
+      function updateHeroViewLabel() {
+        if (state.primaryView === 'map') {
+          dom.heroViewLabel.textContent = `2D EKF CONTOUR MAP · IEC 60076-10 · ${TRACK.perimeter.toFixed(2)} m`;
+        } else {
+          dom.heroViewLabel.textContent = 'FLOOR LINE-TRACKING CAMERA · 29° TILT';
+        }
+      }
+
+      function applyTransformerDimensions() {
+        if (!dom.dimensionLength.reportValidity() || !dom.dimensionWidth.reportValidity()) return;
+
+        TX.halfW = dom.dimensionLength.valueAsNumber * 0.5;
+        TX.halfD = dom.dimensionWidth.valueAsNumber * 0.5;
+        updateTrackGeometry();
+        state.floorQrs = buildFloorQrLandmarks(state.qrSpacing);
+        updateQrCountLabel();
+        updateHeroViewLabel();
+        resetMission('idle');
+        syncAllAndDraw();
+      }
+
+      function swapViews() {
+        state.primaryView = state.primaryView === 'map' ? 'camera' : 'map';
+
+        dom.heroStage.classList.remove('swap-pulse');
+        dom.pipCard.classList.remove('swap-pulse');
+        void dom.heroStage.offsetWidth;
+        dom.heroStage.classList.add('swap-pulse');
+        dom.pipCard.classList.add('swap-pulse');
+
+        if (state.primaryView === 'map') {
+          updateHeroViewLabel();
+          dom.heroViewDot.className = 'w-1.5 h-1.5 rounded-full bg-[#1a91c6]';
+          dom.pipTitle.textContent = 'FLOOR LINE CAMERA';
+          dom.pipDot.className = 'w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0';
+        } else {
+          updateHeroViewLabel();
+          dom.heroViewDot.className = 'w-1.5 h-1.5 rounded-full bg-yellow-400';
+          dom.pipTitle.textContent = '2D EKF MAP';
+          dom.pipDot.className = 'w-1.5 h-1.5 rounded-full bg-[#1a91c6] shrink-0';
+        }
+        renderAllViews();
+      }
+
+      /* -------------------------------------------------------------------
+       * 6. STRAIGHT + CORNER DIFFERENTIAL-DRIVE KINEMATICS & EKF FUSION
+       * ------------------------------------------------------------------- */
+      function triggerFloorQrLock(qrObj, isFinalReturn = false) {
+        qrObj.passed = true;
+        qrObj.flash = 1.0;
+
+        // Archive diverging DR priori segment before re-anchoring to updated EKF state
+        if (state.activeDrSegment.length > 1) {
+          state.drSegments.push(state.activeDrSegment);
+        }
+
+        // EKF Measurement Update: collapses covariance ellipse & snaps pose onto yellow track
+        state.ekfLatDrift *= 0.06;
+        state.ekfLonDrift *= 0.06;
+        state.sigma = 0.022;
+        state.ekfRipple = 1.0;
+        state.ekfFlashTimer = 1.05;
+        state.lastLockedQrId = isFinalReturn ? 'QR-01 (HOME)' : qrObj.id;
+
+        const pt = sampleContour(state.s);
+        state.ekfX = pt.x + pt.nx * state.ekfLatDrift + pt.tx * state.ekfLonDrift;
+        state.ekfY = pt.y + pt.ny * state.ekfLatDrift + pt.ty * state.ekfLonDrift;
+        state.ekfTheta = pt.theta;
+        state.lineErrorM = state.ekfLatDrift;
+
+        // Re-anchor next inter-QR Dead-Reckoning priori prediction segment
+        state.drX = state.ekfX;
+        state.drY = state.ekfY;
+        state.drTheta = state.ekfTheta;
+        state.drDriftCm = 0.0;
+        state.activeDrSegment = [{ x: state.drX, y: state.drY }];
+      }
+
+      function stepPhysics(dt) {
+        if (state.ekfFlashTimer > 0) state.ekfFlashTimer = Math.max(0, state.ekfFlashTimer - dt);
+        if (state.ekfRipple > 0) state.ekfRipple = Math.max(0, state.ekfRipple - dt * 1.25);
+
+        state.floorQrs.forEach((qr) => {
+          if (qr.flash > 0) qr.flash = Math.max(0, qr.flash - dt * 0.9);
+        });
+
+        if (state.runMode !== 'running') return;
+
+        state.simTime += dt;
+        state.phaseTimer += dt;
+
+        // PLAN -> NAVIGATE smooth handoff
+        if (state.btState === 'PLAN') {
+          state.linVel = 0;
+          state.angVel = 0;
+          state.velL = 0;
+          state.velR = 0;
+          if (state.phaseTimer >= 0.65) {
+            state.btState = 'NAVIGATE';
+            state.phaseTimer = 0;
+            if (state.floorQrs[0]) {
+              state.lastLockedIndex = 0;
+              triggerFloorQrLock(state.floorQrs[0], false);
+            }
+          }
+          return;
+        }
+
+        if (state.btState !== 'NAVIGATE') return;
+
+        const currPt = sampleContour(state.s);
+        const lookAheadPt = sampleContour(state.s + 0.28);
+        const nearCorner = currPt.isCorner || lookAheadPt.isCorner;
+
+        // Speed Profile: ~0.42 m/s on straights, smooth deceleration to ~0.34 m/s across 90° corners
+        const rem = TRACK.perimeter - state.s;
+        const launchEase = Math.min(1.0, 0.45 + state.s / 0.35);
+        const dockEase = rem < 0.65 ? Math.max(0.24, rem / 0.65) : 1.0;
+        const targetCruise = currPt.isCorner
+          ? ROBOT.cornerSpeed
+          : nearCorner
+            ? (ROBOT.straightSpeed + ROBOT.cornerSpeed) * 0.5
+            : ROBOT.straightSpeed;
+
+        const vCmd = targetCruise * launchEase * dockEase;
+
+        // Realistic angular velocity:
+        // - Straights: ω ≈ 0.00 rad/s with tiny line-tracking lateral micro-corrections
+        // - Corners: ω = v / R_c ≈ +0.53 rad/s (CCW turn -> outer right wheel faster than inner left)
+        const microCorrectW = currPt.isCorner
+          ? -state.ekfLatDrift * 0.25
+          : Math.sin(state.simTime * 2.9) * 0.014 - state.ekfLatDrift * 0.35;
+        const wCmd = vCmd * currPt.curvature + microCorrectW;
+
+        state.linVel = vCmd;
+        state.angVel = wCmd;
+
+        // Differential-drive wheel speeds: v_L = v - w*L/2, v_R = v + w*L/2
+        state.velL = Math.max(0, vCmd - (wCmd * ROBOT.wheelBase) * 0.5);
+        state.velR = Math.max(0, vCmd + (wCmd * ROBOT.wheelBase) * 0.5);
+
+        // Integrate motor encoder ticks
+        state.ticksL += state.velL * dt * ROBOT.ticksPerMeter;
+        state.ticksR += state.velR * dt * ROBOT.ticksPerMeter;
+
+        // Advance true contour arc length s
+        state.s += vCmd * dt;
+        const nextPt = sampleContour(state.s);
+        state.trueX = nextPt.x;
+        state.trueY = nextPt.y;
+        state.trueTheta = nextPt.theta;
+        state.segmentName = nextPt.segmentName;
+        state.inCorner = nextPt.isCorner;
+
+        // Dead-Reckoning (Priori) integration between floor QR locks:
+        // Wheel slip bias is modest on straights and amplified across corners & wider QR spacings (2m, 4m)
+        const spacingFactor = state.qrSpacing === 1 ? 0.90 : state.qrSpacing === 2 ? 1.15 : 1.38;
+        const cornerSlipBoost = nextPt.isCorner ? 1.65 : 1.0;
+
+        let drOmega;
+        if (nextPt.isCorner) {
+          // Slight under-turn slip across 90° corners causes outward drift
+          drOmega = (vCmd * nextPt.curvature) * (1 - 0.145 * spacingFactor);
+        } else {
+          // Subtle heading bias drift on straight runs
+          drOmega = -0.022 * spacingFactor + Math.sin(state.simTime * 1.4) * 0.008;
+        }
+        const drV = vCmd * (1 + 0.024 * spacingFactor * cornerSlipBoost);
+        state.drTheta += drOmega * dt;
+        state.drX += Math.cos(state.drTheta) * drV * dt;
+        state.drY += Math.sin(state.drTheta) * drV * dt;
+
+        // EKF Prediction Step: gradual lateral/longitudinal drift & covariance growth between QRs
+        const driftSign = nextPt.isCorner ? 1.0 : Math.sin(state.s * 0.85) >= 0 ? 1.0 : -0.65;
+        state.ekfLatDrift += (0.0085 * driftSign * spacingFactor * cornerSlipBoost) * dt;
+        state.ekfLonDrift += (0.0045 * spacingFactor) * dt;
+        state.ekfLatDrift = Math.max(-0.048, Math.min(0.048, state.ekfLatDrift));
+
+        state.sigma = Math.min(0.38, state.sigma + dt * 0.032 * spacingFactor * (nextPt.isCorner ? 1.45 : 1.0));
+
+        state.ekfX = nextPt.x + nextPt.nx * state.ekfLatDrift + nextPt.tx * state.ekfLonDrift;
+        state.ekfY = nextPt.y + nextPt.ny * state.ekfLatDrift + nextPt.ty * state.ekfLonDrift;
+        state.ekfTheta = nextPt.theta - state.ekfLatDrift * 0.22;
+        state.lineErrorM = state.ekfLatDrift;
+
+        // Scan downward floor camera window for upcoming floor QR codes
+        let camCandidate = null;
+        for (const qr of state.floorQrs) {
+          let aheadS = qr.s - state.s;
+          if (aheadS < -0.5) aheadS += TRACK.perimeter;
+
+          if (aheadS >= 0.18 && aheadS <= 1.45) {
+            if (!camCandidate || aheadS < camCandidate.aheadS) {
+              camCandidate = { qr, aheadS };
+            }
+          }
+
+          // Trigger EKF measurement update when robot passes over floor QR
+          if (qr.index !== 0 && qr.index !== state.lastLockedIndex) {
+            if (Math.abs(state.s - qr.s) < 0.10) {
+              state.lastLockedIndex = qr.index;
+              triggerFloorQrLock(qr, false);
+            }
+          }
+        }
+        state.activeCamQr = camCandidate ? camCandidate.qr : null;
+
+        // Live DR Drift Δ (cm) between current DR priori estimate and EKF pose
+        state.drDriftCm = Math.hypot(state.drX - state.ekfX, state.drY - state.ekfY) * 100;
+
+        // Append trajectory points cleanly
+        const lastEkf = state.ekfTrace[state.ekfTrace.length - 1];
+        if (!lastEkf || Math.hypot(state.ekfX - lastEkf.x, state.ekfY - lastEkf.y) > 0.045) {
+          state.ekfTrace.push({ x: state.ekfX, y: state.ekfY });
+        }
+        const lastDr = state.activeDrSegment[state.activeDrSegment.length - 1];
+        if (!lastDr || Math.hypot(state.drX - lastDr.x, state.drY - lastDr.y) > 0.045) {
+          state.activeDrSegment.push({ x: state.drX, y: state.drY });
+        }
+
+        // Exact closed-loop return to START / FINISH.
+        if (state.s >= TRACK.perimeter) {
+          state.s = TRACK.perimeter;
+          const homePt = sampleContour(0);
+          state.trueX = homePt.x;
+          state.trueY = homePt.y;
+          state.trueTheta = homePt.theta;
+          state.segmentName = 'START / FINISH';
+          state.inCorner = false;
+
+          if (state.floorQrs[0]) {
+            triggerFloorQrLock(state.floorQrs[0], true);
+          }
+
+          state.ekfX = homePt.x;
+          state.ekfY = homePt.y;
+          state.ekfTheta = homePt.theta;
+          state.lineErrorM = 0;
+          state.linVel = 0;
+          state.angVel = 0;
+          state.velL = 0;
+          state.velR = 0;
+          state.ekfTrace.push({ x: homePt.x, y: homePt.y });
+          state.btState = 'ARRIVED';
+          state.runMode = 'arrived';
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 7. HELPER: TRACE A ROUNDED-RECTANGLE CONTOUR IN 2D CANVAS COORDS
+       * ------------------------------------------------------------------- */
+      function strokeRoundedRectWorld(ctx, toPx, halfX, halfY, cornerR, scale) {
+        const tl = toPx(-halfX, halfY);
+        const br = toPx(halfX, -halfY);
+        const rx = cornerR * scale;
+        ctx.beginPath();
+        ctx.roundRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y, rx);
+      }
+
+      /* -------------------------------------------------------------------
+       * 8. RENDERER A: 2D EKF RECTANGULAR TRANSFORMER CONTOUR MAP (1:1)
+       *    - NO circular rings anywhere around the transformer
+       *    - Rectangular Power Transformer using the selected dimensions
+       *    - Subtle dashed rectangular rounded-corner acoustic contour zone
+       *    - 1.0 m standoff clearance indicator
+       *    - Dynamically sized yellow rounded-rectangle floor line-tracking path
+       *    - Flat floor QR codes + emerald/amber START / FINISH beacon
+       *    - Dashed amber DR drift vs. blue EKF trajectory & ellipse
+       * ------------------------------------------------------------------- */
+      function renderRectangularEkfMap(ctx, w, h, isPip) {
+        if (w <= 2 || h <= 2) return;
+        ctx.clearRect(0, 0, w, h);
+
+        // Matte obsidian background
+        ctx.fillStyle = '#090c10';
+        ctx.fillRect(0, 0, w, h);
+
+        // Keep a 1:1 metric scale while fitting the current track and margin.
+        const worldW = Math.max(8.4, TRACK.halfOuterX * 2 + 1.6);
+        const worldH = Math.max(6.2, TRACK.halfOuterY * 2 + 1.6);
+        const padT = isPip ? 8 : Math.max(38, h * 0.06);
+        const padB = isPip ? 8 : Math.max(54, h * 0.09);
+        const padX = isPip ? 10 : Math.max(22, w * 0.035);
+
+        const availW = Math.max(20, w - padX * 2);
+        const availH = Math.max(20, h - padT - padB);
+        const scale = Math.min(availW / worldW, availH / worldH);
+
+        // Shift center slightly right/down in Hero mode so floating top-left PiP stays clear
+        const centerX = padX + availW * 0.5 + (isPip ? 0 : Math.min(w * 0.048, 42));
+        const centerY = padT + availH * 0.5 + (isPip ? 0 : Math.min(h * 0.02, 12));
+
+        const toPx = (wx, wy) => ({
+          x: centerX + wx * scale,
+          y: centerY - wy * scale,
+        });
+
+        // 1. Subtle Metric Cartesian Blueprint Grid (0.5 m / 1.0 m)
+        const gridStep = isPip ? 1.0 : 0.5;
+        const maxGx = Math.ceil(w / scale) + 1;
+        const maxGy = Math.ceil(h / scale) + 1;
+        ctx.lineWidth = 1;
+        for (let gx = -maxGx; gx <= maxGx; gx += gridStep) {
+          const isMajor = Math.abs(gx % 1) < 0.01;
+          const isAxis = Math.abs(gx) < 0.01;
+          ctx.strokeStyle = isAxis
+            ? 'rgba(26, 145, 198, 0.08)'
+            : isMajor
+              ? 'rgba(255, 255, 255, 0.05)'
+              : 'rgba(255, 255, 255, 0.018)';
+          const px = toPx(gx, 0).x;
+          if (px >= 0 && px <= w) {
+            ctx.beginPath();
+            ctx.moveTo(px, 0);
+            ctx.lineTo(px, h);
+            ctx.stroke();
+          }
+        }
+        for (let gy = -maxGy; gy <= maxGy; gy += gridStep) {
+          const isMajor = Math.abs(gy % 1) < 0.01;
+          const isAxis = Math.abs(gy) < 0.01;
+          ctx.strokeStyle = isAxis
+            ? 'rgba(26, 145, 198, 0.08)'
+            : isMajor
+              ? 'rgba(255, 255, 255, 0.05)'
+              : 'rgba(255, 255, 255, 0.018)';
+          const py = toPx(0, gy).y;
+          if (py >= 0 && py <= h) {
+            ctx.beginPath();
+            ctx.moveTo(0, py);
+            ctx.lineTo(w, py);
+            ctx.stroke();
+          }
+        }
+
+        // 2. Rectangular Test-Bay Floor Perimeter (Matching Transformer Orientation)
+        strokeRoundedRectWorld(ctx, toPx, TRACK.halfOuterX + 0.72, TRACK.halfOuterY + 0.72, 0.25, scale);
+        ctx.fillStyle = 'rgba(15, 20, 27, 0.58)';
+        ctx.fill();
+        ctx.strokeStyle = '#1d2733';
+        ctx.lineWidth = isPip ? 1.1 : 1.8;
+        ctx.stroke();
+
+        // 3. Subtle Dashed RECTANGULAR Rounded-Corner Acoustic Measurement Contour Zone
+        //    (IEC 60076-10 parallel to transformer silhouette — NO circles!)
+        ctx.save();
+        strokeRoundedRectWorld(ctx, toPx, TX.halfW + 0.56, TX.halfD + 0.56, 0.34, scale);
+        ctx.fillStyle = 'rgba(26, 145, 198, 0.025)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(26, 145, 198, 0.26)';
+        ctx.lineWidth = isPip ? 1 : 1.3;
+        ctx.setLineDash([6, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 4. Detailed Top-Down Industrial POWER TRANSFORMER at (0.00, 0.00)
+        const txTL = toPx(-TX.halfW, TX.halfD);
+        const txBR = toPx(TX.halfW, -TX.halfD);
+        const txW = txBR.x - txTL.x;
+        const txH = txBR.y - txTL.y;
+
+        // Radiator Cooling Fin Banks along the Long Sides (Top & Bottom)
+        const finLenLong = Math.max(3, scale * 0.20);
+        const finThick = Math.max(2, scale * 0.065);
+        ctx.fillStyle = '#192433';
+        ctx.strokeStyle = '#38475c';
+        ctx.lineWidth = 1;
+
+        const longBankRatios = [-0.69, -0.595, -0.5, -0.405, 0.405, 0.5, 0.595, 0.69];
+        for (const ratio of longBankRatios) {
+          const fxWorld = ratio * TX.halfW;
+          const fx = toPx(fxWorld, 0).x - finThick * 0.5;
+          // Top cooling fins
+          ctx.fillRect(fx, txTL.y - finLenLong, finThick, finLenLong);
+          ctx.strokeRect(fx, txTL.y - finLenLong, finThick, finLenLong);
+          // Bottom cooling fins
+          ctx.fillRect(fx, txBR.y, finThick, finLenLong);
+          ctx.strokeRect(fx, txBR.y, finThick, finLenLong);
+        }
+
+        // Compact Side Cooler Fins along Left & Right Ends
+        const finLenSide = Math.max(2.5, scale * 0.14);
+        const sideBankRatios = [-0.56, -0.35, -0.13, 0.13, 0.35, 0.56];
+        for (const ratio of sideBankRatios) {
+          const fyWorld = ratio * TX.halfD;
+          const fy = toPx(0, fyWorld).y - finThick * 0.5;
+          ctx.fillRect(txTL.x - finLenSide, fy, finLenSide, finThick);
+          ctx.strokeRect(txTL.x - finLenSide, fy, finLenSide, finThick);
+          ctx.fillRect(txBR.x, fy, finLenSide, finThick);
+          ctx.strokeRect(txBR.x, fy, finLenSide, finThick);
+        }
+
+        // Main Dark Steel Tank Enclosure
+        ctx.fillStyle = '#131b26';
+        ctx.strokeStyle = '#4c5f78';
+        ctx.lineWidth = isPip ? 1.2 : 2;
+        ctx.beginPath();
+        ctx.roundRect(txTL.x, txTL.y, txW, txH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bolted Inner Steel Frame Seam
+        const inset = Math.max(3, scale * 0.11);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(txTL.x + inset, txTL.y + inset, txW - inset * 2, txH - inset * 2);
+
+        // Corner & Edge Steel Seam Bolts (Hero View)
+        if (!isPip) {
+          ctx.fillStyle = '#64748b';
+          const boltStepsX = 6;
+          const boltStepsY = 3;
+          for (let i = 0; i <= boltStepsX; i++) {
+            const bx = txTL.x + inset + ((txW - inset * 2) * i) / boltStepsX;
+            ctx.beginPath(); ctx.arc(bx, txTL.y + inset, 1.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(bx, txBR.y - inset, 1.4, 0, Math.PI * 2); ctx.fill();
+          }
+          for (let j = 1; j < boltStepsY; j++) {
+            const by = txTL.y + inset + ((txH - inset * 2) * j) / boltStepsY;
+            ctx.beginPath(); ctx.arc(txTL.x + inset, by, 1.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(txBR.x - inset, by, 1.4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Cylindrical Oil Conservator Tank (mounted along upper-left top deck)
+        const consTL = toPx(-TX.halfW * 0.82, TX.halfD * 0.76);
+        const consBR = toPx(-TX.halfW * 0.22, TX.halfD * 0.40);
+        const consW = consBR.x - consTL.x;
+        const consH = consBR.y - consTL.y;
+        const consGrad = ctx.createLinearGradient(consTL.x, consTL.y, consTL.x, consBR.y);
+        consGrad.addColorStop(0, '#334155');
+        consGrad.addColorStop(0.45, '#1e293b');
+        consGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = consGrad;
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = isPip ? 1 : 1.4;
+        ctx.beginPath();
+        ctx.roundRect(consTL.x, consTL.y, consW, consH, consH * 0.45);
+        ctx.fill();
+        ctx.stroke();
+
+        // Conservator support straps
+        if (!isPip) {
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.2;
+          [0.24, 0.76].forEach((t) => {
+            const sx = consTL.x + consW * t;
+            ctx.beginPath();
+            ctx.moveTo(sx, consTL.y);
+            ctx.lineTo(sx, consBR.y);
+            ctx.stroke();
+          });
+        }
+
+        // 3 High-Voltage Ceramic Bushings (L1, L2, L3)
+        const bushings = [
+          { x: -0.92, y: -0.10, label: 'L1' },
+          { x: 0.00, y: -0.10, label: 'L2' },
+          { x: 0.92, y: -0.10, label: 'L3' },
+        ];
+        for (const b of bushings) {
+          const bp = toPx(b.x, b.y);
+          const br = Math.max(3, scale * 0.16);
+          ctx.fillStyle = '#0b1016';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = isPip ? 1 : 1.5;
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, br, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Concentric ceramic shed ring
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.48)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, br * 0.62, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Copper/Amber HV Terminal
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, br * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (!isPip) {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = `700 ${Math.max(8, Math.min(10, scale * 0.12))}px "JetBrains Mono", monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(b.label, bp.x, bp.y - br - 3);
+          }
+        }
+
+        // Clear "POWER TRANSFORMER" Label inside Tank Footprint
+        if (!isPip) {
+          const lblPos = toPx(0, -0.66);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = `700 ${Math.max(9.5, Math.min(12, scale * 0.16))}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('POWER TRANSFORMER', lblPos.x, lblPos.y);
+
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+          ctx.font = `500 ${Math.max(7.5, Math.min(9.5, scale * 0.115))}px "JetBrains Mono", monospace`;
+          ctx.fillText(`${(TX.halfW * 2).toFixed(1)} m × ${(TX.halfD * 2).toFixed(1)} m · (0.00, 0.00)`, lblPos.x, lblPos.y + Math.max(11, scale * 0.16));
+        }
+
+        // 5. Continuous Bright Yellow Rounded-Rectangle Floor Line-Tracking Path
+        ctx.save();
+        // Soft yellow outer glow
+        strokeRoundedRectWorld(ctx, toPx, TRACK.halfOuterX, TRACK.halfOuterY, TRACK.Rc, scale);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.18)';
+        ctx.lineWidth = Math.max(isPip ? 5 : 10, ROBOT.tapeWidth * scale * 1.45);
+        ctx.stroke();
+
+        // Crisp yellow floor line-tracking tape
+        strokeRoundedRectWorld(ctx, toPx, TRACK.halfOuterX, TRACK.halfOuterY, TRACK.Rc, scale);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = Math.max(isPip ? 2.4 : 4.5, ROBOT.tapeWidth * scale * 0.65);
+        ctx.stroke();
+        ctx.restore();
+
+        // Subtle 1.0 m Standoff Clearance Dimension Indicator (Hero View)
+        if (!isPip) {
+          const dimX = Math.min(1.68, TX.halfW * 0.72);
+          const pTank = toPx(dimX, TX.halfD);
+          const pTrack = toPx(dimX, TRACK.halfOuterY);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(26, 145, 198, 0.65)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(pTank.x, pTank.y - 2);
+          ctx.lineTo(pTrack.x, pTrack.y + 4);
+          ctx.stroke();
+
+          // Small arrowheads
+          ctx.fillStyle = '#1a91c6';
+          ctx.beginPath();
+          ctx.moveTo(pTank.x, pTank.y - 2);
+          ctx.lineTo(pTank.x - 3, pTank.y - 7);
+          ctx.lineTo(pTank.x + 3, pTank.y - 7);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(pTrack.x, pTrack.y + 4);
+          ctx.lineTo(pTrack.x - 3, pTrack.y + 9);
+          ctx.lineTo(pTrack.x + 3, pTrack.y + 9);
+          ctx.closePath();
+          ctx.fill();
+
+          const midY = (pTank.y + pTrack.y) * 0.5;
+          ctx.fillStyle = 'rgba(9, 12, 16, 0.88)';
+          ctx.fillRect(pTank.x + 5, midY - 7, 36, 14);
+          ctx.fillStyle = '#1a91c6';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('1.0 m', pTank.x + 8, midY);
+          ctx.restore();
+
+          // Subtle CCW Direction Chevrons on straight sides
+          [0.25, 0.5, 0.75].forEach((fraction) => {
+            const sMark = TRACK.perimeter * fraction;
+            const mp = sampleContour(sMark);
+            const p = toPx(mp.x, mp.y);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(-mp.theta);
+            ctx.strokeStyle = 'rgba(9, 12, 16, 0.72)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-3, -3);
+            ctx.lineTo(3, 0);
+            ctx.lineTo(-3, 3);
+            ctx.stroke();
+            ctx.restore();
+          });
+        }
+
+        // 6. Flat Floor QR Codes Directly ON the Yellow Rounded-Rectangle Track
+        const qrPx = Math.max(isPip ? 4.5 : 8.5, ROBOT.qrPlateSize * scale * 0.66);
+        for (const qr of state.floorQrs) {
+          const qp = toPx(qr.x, qr.y);
+          const isActive = qr.flash > 0.05 || (state.activeCamQr && state.activeCamQr.id === qr.id);
+
+          ctx.save();
+          ctx.translate(qp.x, qp.y);
+          ctx.rotate(-qr.theta);
+
+          if (isActive) {
+            ctx.shadowColor = 'rgba(16, 185, 129, 0.95)';
+            ctx.shadowBlur = isPip ? 6 : 12;
+          }
+
+          // Flat square QR plate aligned along segment tangent
+          ctx.fillStyle = isActive
+            ? 'rgba(16, 185, 129, 0.92)'
+            : qr.passed
+              ? 'rgba(16, 185, 129, 0.34)'
+              : '#0b1016';
+          ctx.strokeStyle = isActive
+            ? '#6ee7b7'
+            : qr.passed
+              ? '#10b981'
+              : '#34d399';
+          ctx.lineWidth = isActive ? 2 : 1.3;
+          ctx.fillRect(-qrPx * 0.5, -qrPx * 0.5, qrPx, qrPx);
+          ctx.strokeRect(-qrPx * 0.5, -qrPx * 0.5, qrPx, qrPx);
+
+          // Tiny white/black QR finder block glyph inside plate
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = isActive ? '#06281e' : '#f1f5f9';
+          const d = qrPx * 0.21;
+          ctx.fillRect(-qrPx * 0.31, -qrPx * 0.31, d, d);
+          ctx.fillRect(qrPx * 0.10, -qrPx * 0.31, d, d);
+          ctx.fillRect(-qrPx * 0.31, qrPx * 0.10, d, d);
+          ctx.restore();
+
+          // Expanding emerald ripple when locked by camera
+          if (qr.flash > 0.05 && !isPip) {
+            ctx.strokeStyle = `rgba(16, 185, 129, ${qr.flash * 0.88})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(qp.x, qp.y, qrPx * 0.8 + (1 - qr.flash) * 20, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Outward QR ID Label (Hero View; skip index 0 since START/FINISH has its own badge)
+          if (!isPip && qr.index !== 0) {
+            const labelOffset = 0.34;
+            const lp = toPx(qr.x + qr.nx * labelOffset, qr.y + qr.ny * labelOffset);
+            ctx.font = `${isActive ? '700 9.5px' : '500 8.5px'} "JetBrains Mono", monospace`;
+            ctx.fillStyle = isActive ? '#6ee7b7' : qr.passed ? 'rgba(52, 211, 153, 0.84)' : 'rgba(148, 163, 184, 0.70)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(qr.id, lp.x, lp.y);
+          }
+        }
+
+        // 7. Shared START / FINISH Dual-Ring Emerald + Amber Beacon at (0.00, -2.14 m)
+        const homePx = toPx(0, -TRACK.halfOuterY);
+        ctx.save();
+        // Outer amber ring
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = isPip ? 1.4 : 2.1;
+        ctx.beginPath();
+        ctx.arc(homePx.x, homePx.y, isPip ? 7 : 13.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner emerald ring
+        ctx.strokeStyle = '#10b981';
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        ctx.lineWidth = isPip ? 1.2 : 1.8;
+        ctx.beginPath();
+        ctx.arc(homePx.x, homePx.y, isPip ? 4.4 : 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (!isPip) {
+          const badge = 'START / FINISH · (0.00, -2.14m)';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          const tw = ctx.measureText(badge).width + 12;
+          const bx = homePx.x - tw * 0.5;
+          const by = homePx.y + 18;
+
+          ctx.fillStyle = 'rgba(9, 12, 16, 0.92)';
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.72)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, tw, 17, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#6ee7b7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badge, homePx.x, by + 8.5);
+        }
+        ctx.restore();
+
+        // 8. Dashed Amber Dead-Reckoning (DR) Drift Traces
+        const drawDrPolyline = (seg, isCurrent) => {
+          if (!seg || seg.length < 2) return;
+          ctx.save();
+          ctx.strokeStyle = isCurrent ? 'rgba(245, 158, 11, 0.92)' : 'rgba(245, 158, 11, 0.44)';
+          ctx.lineWidth = isPip ? 1.2 : (isCurrent ? 2.1 : 1.4);
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          seg.forEach((pt, idx) => {
+            const p = toPx(pt.x, pt.y);
+            if (idx === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        };
+
+        state.drSegments.forEach((seg) => drawDrPolyline(seg, false));
+        drawDrPolyline(state.activeDrSegment, true);
+
+        // Amber DR Ghost Pose when drift becomes visible
+        if (state.drDriftCm > 1.5) {
+          const drPx = toPx(state.drX, state.drY);
+          ctx.save();
+          ctx.translate(drPx.x, drPx.y);
+          ctx.rotate(-state.drTheta);
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+          ctx.lineWidth = 1.2;
+          const gr = isPip ? 4 : 7.5;
+          ctx.beginPath();
+          ctx.roundRect(-gr, -gr * 0.72, gr * 2, gr * 1.44, 2.5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 9. Glowing blue EKF-corrected trajectory
+        if (state.ekfTrace.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = '#1a91c6';
+          ctx.lineWidth = isPip ? 1.8 : 2.8;
+          ctx.shadowColor = 'rgba(26, 145, 198, 0.85)';
+          ctx.shadowBlur = isPip ? 5 : 10;
+          ctx.beginPath();
+          state.ekfTrace.forEach((pt, idx) => {
+            const p = toPx(pt.x, pt.y);
+            if (idx === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 10. Robot Avatar + Dynamic EKF Covariance Ellipse + Emerald QR Lock Ripple
+        const ekfPx = toPx(state.ekfX, state.ekfY);
+        ctx.save();
+        ctx.translate(ekfPx.x, ekfPx.y);
+
+        // Dynamic blue EKF covariance ellipse (expands between floor QRs, snaps tight on lock)
+        const covRx = Math.max(isPip ? 6 : 11, state.sigma * scale * 2.55);
+        const covRy = Math.max(isPip ? 5 : 9, state.sigma * scale * 1.95);
+        ctx.save();
+        ctx.rotate(Math.PI * 0.5 - state.ekfTheta);
+        ctx.fillStyle = state.ekfRipple > 0.15
+          ? `rgba(16, 185, 129, ${0.14 + state.ekfRipple * 0.22})`
+          : 'rgba(26, 145, 198, 0.13)';
+        ctx.strokeStyle = state.ekfRipple > 0.15 ? '#34d399' : 'rgba(26, 145, 198, 0.78)';
+        ctx.lineWidth = isPip ? 1 : 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, covRx, covRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Expanding Emerald Ripple on Floor QR Lock
+        if (state.ekfRipple > 0.03) {
+          const ripR = covRx + (1 - state.ekfRipple) * (isPip ? 14 : 32);
+          ctx.strokeStyle = `rgba(16, 185, 129, ${state.ekfRipple * 0.92})`;
+          ctx.lineWidth = isPip ? 1.4 : 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, ripR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Robot Heading Frame
+        ctx.rotate(-state.ekfTheta);
+
+        // Forward Downward-Tilted Camera Floor FOV Foot-Trapezoid
+        const fovNear = 0.20 * scale;
+        const fovFar = 1.45 * scale;
+        const halfNear = 0.20 * scale;
+        const halfFar = 0.58 * scale;
+        const fovGrad = ctx.createLinearGradient(fovNear, 0, fovFar, 0);
+        fovGrad.addColorStop(0, state.activeCamQr ? 'rgba(16, 185, 129, 0.28)' : 'rgba(26, 145, 198, 0.22)');
+        fovGrad.addColorStop(1, 'rgba(26, 145, 198, 0.02)');
+        ctx.fillStyle = fovGrad;
+        ctx.beginPath();
+        ctx.moveTo(fovNear, -halfNear);
+        ctx.lineTo(fovFar, -halfFar);
+        ctx.lineTo(fovFar, halfFar);
+        ctx.lineTo(fovNear, halfNear);
+        ctx.closePath();
+        ctx.fill();
+
+        // Differential-Drive Robot Body
+        const rw = isPip ? 6.5 : 11;
+        const rh = isPip ? 5 : 8.2;
+
+        // Wheels (Right highlights amber during CCW corners)
+        ctx.fillStyle = '#1a91c6';
+        ctx.fillRect(-rw * 0.45, -rh - 2.2, rw * 0.9, 2.4);
+        ctx.fillStyle = state.inCorner ? '#f59e0b' : '#1a91c6';
+        ctx.fillRect(-rw * 0.45, rh - 0.2, rw * 0.9, 2.4);
+
+        // Chassis
+        ctx.shadowColor = 'rgba(26, 145, 198, 0.8)';
+        ctx.shadowBlur = isPip ? 6 : 12;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#1a91c6';
+        ctx.lineWidth = isPip ? 1.4 : 2;
+        ctx.beginPath();
+        ctx.roundRect(-rw, -rh, rw * 2, rh * 2, 3.5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Forward Heading Vector
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#1a91c6';
+        ctx.lineWidth = isPip ? 1.2 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(rw + (isPip ? 5 : 9), 0);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1a91c6';
+        ctx.beginPath();
+        ctx.moveTo(rw + (isPip ? 7 : 11.5), 0);
+        ctx.lineTo(rw + (isPip ? 2 : 5), -(isPip ? 2.5 : 3.5));
+        ctx.lineTo(rw + (isPip ? 2 : 5), isPip ? 2.5 : 3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 11. Metric 1.0 m Scale Bar (Top-Right Below View Pill in Hero View)
+        if (!isPip) {
+          const sx = w - 16;
+          const sy = 56;
+          const barLen = scale * 1.0;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sx - barLen, sy);
+          ctx.lineTo(sx, sy);
+          ctx.moveTo(sx - barLen, sy - 3.5);
+          ctx.lineTo(sx - barLen, sy + 3.5);
+          ctx.moveTo(sx, sy - 3.5);
+          ctx.lineTo(sx, sy + 3.5);
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText('1.0 m · 1:1', sx - barLen * 0.5, sy + 4);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 9. RENDERER B: ONBOARD DOWNWARD-ANGLED 3D FLOOR CAMERA VIEW (~29°)
+       *    - Tiled epoxy floor grid anchored in world coordinates
+       *    - Yellow rectangular floor line projected straight on straights
+       *      and smoothly curving 90° left approaching each rounded corner
+       *    - 3D rectangular Power Transformer (steel enclosure, side fins,
+       *      conservator tank, 3 HV bushings L1/L2/L3) to the robot's left
+       *    - Flat floor QR codes projected as foreshortened 3D trapezoids
+       *    - Blue line-tracking ROI scan band + live LINE ERR (mm)
+       *    - Emerald 4-corner perspective lock box + QR-XX LOCKED badge
+       * ------------------------------------------------------------------- */
+      function renderFloorCameraView(ctx, w, h, isPip) {
+        if (w <= 2 || h <= 2) return;
+        ctx.clearRect(0, 0, w, h);
+        if (liveMode) {
+          ctx.fillStyle = '#090c10';
+          ctx.fillRect(0, 0, w, h);
+          const lineImage = liveImages.line;
+          if (lineImage && lineImage.complete && lineImage.naturalWidth) {
+            ctx.drawImage(lineImage, 0, 0, w, h);
+          } else {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '600 12px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Waiting for live line-camera image', w * 0.5, h * 0.5);
+          }
+          const markerImage = liveImages.marker;
+          const insetW = Math.min(w * 0.28, 220);
+          const insetH = insetW * 0.62;
+          if (markerImage && markerImage.complete && markerImage.naturalWidth && w > insetW + 20) {
+            const insetX = w - insetW - 10;
+            const insetY = h - insetH - 10;
+            ctx.fillStyle = 'rgba(9,12,16,0.88)';
+            ctx.fillRect(insetX - 2, insetY - 18, insetW + 4, insetH + 20);
+            ctx.drawImage(markerImage, insetX, insetY, insetW, insetH);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '600 9px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('ARUCO CAMERA', insetX + 2, insetY - 9);
+          }
+          return;
+        }
+
+        const cosT = Math.cos(state.ekfTheta);
+        const sinT = Math.sin(state.ekfTheta);
+        const camX = state.ekfX + cosT * ROBOT.camFwdOffset;
+        const camY = state.ekfY + sinT * ROBOT.camFwdOffset;
+        const camZ = ROBOT.camHeight;
+
+        const cosP = Math.cos(ROBOT.camPitchRad);
+        const sinP = Math.sin(ROBOT.camPitchRad);
+        const focal = Math.min(w * 0.78, h * 1.18);
+        const cx = w * 0.5;
+        const cy = h * 0.48;
+
+        /**
+         * True 3D pinhole projection from world (wx, wy, wz) into camera pixel coords.
+         */
+        const proj3D = (wx, wy, wz) => {
+          const dx = wx - camX;
+          const dy = wy - camY;
+          const dz = wz - camZ;
+
+          const fwd = dx * cosT + dy * sinT;
+          const right = dx * sinT - dy * cosT;
+          const up = dz;
+
+          const zc = fwd * cosP - up * sinP;
+          const yc = fwd * sinP + up * cosP;
+          const xc = right;
+
+          if (zc < 0.14) return null;
+          return {
+            u: cx + (xc / zc) * focal,
+            v: cy - (yc / zc) * focal,
+            zc,
+          };
+        };
+
+        const horizonY = Math.max(h * 0.14, Math.min(h * 0.34, cy - Math.tan(ROBOT.camPitchRad) * focal * 0.45));
+
+        // 1. High-Voltage Acoustic Test Bay Upper Backdrop
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#0a0f16');
+        skyGrad.addColorStop(1, '#16202d');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, horizonY + 2);
+
+        // Acoustic bay wall seams above horizon
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        const panShift = ((state.ekfTheta * 180) / Math.PI) * (w / 72);
+        const panStep = w / 6;
+        for (let i = -2; i <= 8; i++) {
+          const px = ((i * panStep - (panShift % panStep)) + w * 2) % (w + panStep) - panStep * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, horizonY);
+          ctx.stroke();
+        }
+
+        // 2. Industrial Epoxy Floor Surface Below Horizon
+        const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+        floorGrad.addColorStop(0, '#18202c');
+        floorGrad.addColorStop(0.28, '#232d3b');
+        floorGrad.addColorStop(1, '#1a222d');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, horizonY, w, h - horizonY);
+
+        // 3. World-Anchored Epoxy Floor Tile Grid Seams (z = 0)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, horizonY, w, h - horizonY);
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.065)';
+        ctx.lineWidth = 1;
+        const tileStep = 0.80;
+        for (let gx = -5.6; gx <= 5.61; gx += tileStep) {
+          ctx.beginPath();
+          let started = false;
+          for (let gy = -4.8; gy <= 4.81; gy += 0.40) {
+            const p = proj3D(gx, gy, 0);
+            if (!p || p.zc > 9.0) { started = false; continue; }
+            if (!started) { ctx.moveTo(p.u, p.v); started = true; }
+            else ctx.lineTo(p.u, p.v);
+          }
+          ctx.stroke();
+        }
+        for (let gy = -4.8; gy <= 4.81; gy += tileStep) {
+          ctx.beginPath();
+          let started = false;
+          for (let gx = -5.6; gx <= 5.61; gx += 0.40) {
+            const p = proj3D(gx, gy, 0);
+            if (!p || p.zc > 9.0) { started = false; continue; }
+            if (!started) { ctx.moveTo(p.u, p.v); started = true; }
+            else ctx.lineTo(p.u, p.v);
+          }
+          ctx.stroke();
+        }
+
+        // 4. Yellow Rectangular Floor Line Projected Dynamically in 3D
+        //    (Appears straight on straights & smoothly curves 90° LEFT at every corner!)
+        const halfTape = ROBOT.tapeWidth * 0.5;
+        const segCount = 68;
+        const sStart = state.s + 0.10;
+        const sEnd = state.s + 6.40;
+
+        for (let i = 0; i < segCount; i++) {
+          const sa = sStart + ((sEnd - sStart) * i) / segCount;
+          const sb = sStart + ((sEnd - sStart) * (i + 1)) / segCount;
+          const pa = sampleContour(sa);
+          const pb = sampleContour(sb);
+
+          const pInA = proj3D(pa.x - pa.nx * halfTape, pa.y - pa.ny * halfTape, 0);
+          const pOutA = proj3D(pa.x + pa.nx * halfTape, pa.y + pa.ny * halfTape, 0);
+          const pOutB = proj3D(pb.x + pb.nx * halfTape, pb.y + pb.ny * halfTape, 0);
+          const pInB = proj3D(pb.x - pb.nx * halfTape, pb.y - pb.ny * halfTape, 0);
+
+          if (!pInA || !pOutA || !pOutB || !pInB) continue;
+          const avgZ = (pInA.zc + pOutB.zc) * 0.5;
+          const alpha = Math.max(0.28, Math.min(0.95, 1.06 - avgZ * 0.12));
+
+          ctx.fillStyle = `rgba(250, 204, 21, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(pInA.u, pInA.v);
+          ctx.lineTo(pOutA.u, pOutA.v);
+          ctx.lineTo(pOutB.u, pOutB.v);
+          ctx.lineTo(pInB.u, pInB.v);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Subtle dashed blue tracking centerline along yellow floor ribbon
+        ctx.strokeStyle = 'rgba(26, 145, 198, 0.58)';
+        ctx.lineWidth = isPip ? 1 : 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        let lineStarted = false;
+        for (let i = 0; i <= segCount; i++) {
+          const sa = sStart + ((sEnd - sStart) * i) / segCount;
+          const pa = sampleContour(sa);
+          const pc = proj3D(pa.x, pa.y, 0.002);
+          if (!pc) { lineStarted = false; continue; }
+          if (!lineStarted) { ctx.moveTo(pc.u, pc.v); lineStarted = true; }
+          else ctx.lineTo(pc.u, pc.v);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 5. Flat Floor QR Codes Projected as Foreshortened 3D Perspective Trapezoids
+        const visibleQrs = [];
+        for (const qr of state.floorQrs) {
+          const centerProj = proj3D(qr.x, qr.y, 0);
+          if (!centerProj || centerProj.zc < 0.22 || centerProj.zc > 5.0) continue;
+          if (centerProj.u < -90 || centerProj.u > w + 90) continue;
+          visibleQrs.push({ qr, zc: centerProj.zc });
+        }
+        visibleQrs.sort((a, b) => b.zc - a.zc);
+
+        const drawFloorQuad = (c0, c1, c2, c3, fill, stroke, lw = 1) => {
+          if (!c0 || !c1 || !c2 || !c3) return;
+          ctx.beginPath();
+          ctx.moveTo(c0.u, c0.v);
+          ctx.lineTo(c1.u, c1.v);
+          ctx.lineTo(c2.u, c2.v);
+          ctx.lineTo(c3.u, c3.v);
+          ctx.closePath();
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+          if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+        };
+
+        for (const item of visibleQrs) {
+          const { qr } = item;
+          const qrPt = (uFwd, vOut) => proj3D(
+            qr.x + qr.tx * uFwd + qr.nx * vOut,
+            qr.y + qr.ty * uFwd + qr.ny * vOut,
+            0.003
+          );
+
+          const hp = ROBOT.qrPlateSize * 0.5;
+          const p0 = qrPt(-hp, -hp);
+          const p1 = qrPt(hp, -hp);
+          const p2 = qrPt(hp, hp);
+          const p3 = qrPt(-hp, hp);
+          if (!p0 || !p1 || !p2 || !p3) continue;
+
+          // White flat floor QR plate
+          drawFloorQuad(p0, p1, p2, p3, '#f8fafc', 'rgba(15, 23, 42, 0.85)', 1.1);
+
+          // Perspective-projected 7x7 QR matrix with authentic 3-corner finder squares
+          const cell = ROBOT.qrCodeSize / 7;
+          const halfC = ROBOT.qrCodeSize * 0.5;
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 7; c++) {
+              if (!qr.grid[r][c]) continue;
+              const u0 = -halfC + c * cell;
+              const u1 = u0 + cell * 0.96;
+              const v0 = -halfC + r * cell;
+              const v1 = v0 + cell * 0.96;
+              drawFloorQuad(qrPt(u0, v0), qrPt(u1, v0), qrPt(u1, v1), qrPt(u0, v1), '#090c10', null);
+            }
+          }
+
+          // Active Floor QR Detection Window: Emerald 4-Corner Perspective Lock Box + Readout
+          const isLocked = state.activeCamQr && state.activeCamQr.id === qr.id;
+          if (isLocked) {
+            const hl = hp * 1.24;
+            const l0 = qrPt(-hl, -hl);
+            const l1 = qrPt(hl, -hl);
+            const l2 = qrPt(hl, hl);
+            const l3 = qrPt(-hl, hl);
+
+            if (l0 && l1 && l2 && l3) {
+              drawFloorQuad(l0, l1, l2, l3, 'rgba(16, 185, 129, 0.16)', null);
+
+              // Animated emerald scan bar sweeping across the floor QR quad
+              const scanT = Math.sin(state.simTime * 7.2) * 0.5 + 0.5;
+              const sU = -hl + scanT * (hl * 2);
+              const sa = qrPt(sU, -hl);
+              const sb = qrPt(sU, hl);
+              if (sa && sb) {
+                ctx.strokeStyle = 'rgba(52, 211, 153, 0.92)';
+                ctx.lineWidth = isPip ? 1.2 : 2;
+                ctx.beginPath();
+                ctx.moveTo(sa.u, sa.v);
+                ctx.lineTo(sb.u, sb.v);
+                ctx.stroke();
+              }
+
+              // Emerald 4-corner perspective brackets
+              const corners = [l0, l1, l2, l3];
+              ctx.save();
+              ctx.strokeStyle = '#10b981';
+              ctx.shadowColor = 'rgba(16, 185, 129, 0.95)';
+              ctx.shadowBlur = isPip ? 5 : 10;
+              ctx.lineWidth = isPip ? 1.8 : 2.6;
+              const frac = 0.28;
+              for (let k = 0; k < 4; k++) {
+                const curr = corners[k];
+                const prev = corners[(k + 3) % 4];
+                const next = corners[(k + 1) % 4];
+                ctx.beginPath();
+                ctx.moveTo(curr.u + (prev.u - curr.u) * frac, curr.v + (prev.v - curr.v) * frac);
+                ctx.lineTo(curr.u, curr.v);
+                ctx.lineTo(curr.u + (next.u - curr.u) * frac, curr.v + (next.v - curr.v) * frac);
+                ctx.stroke();
+              }
+              ctx.restore();
+
+              // Crisp HUD Badge above locked floor QR
+              const topY = Math.min(l0.v, l1.v, l2.v, l3.v);
+              const midX = (l0.u + l1.u + l2.u + l3.u) * 0.25;
+              const badgeTxt = isPip
+                ? `${qr.id} LOCKED`
+                : `${qr.id} LOCKED · (${qr.x.toFixed(2)}, ${qr.y.toFixed(2)}) · EKF UPDATE`;
+
+              const fs = isPip ? 8 : 10;
+              ctx.font = `700 ${fs}px "JetBrains Mono", monospace`;
+              const tw = ctx.measureText(badgeTxt).width + 12;
+              const th = fs + 8;
+              const bx = Math.max(6, Math.min(w - tw - 6, midX - tw * 0.5));
+              const by = Math.max(6, topY - th - 6);
+
+              ctx.fillStyle = 'rgba(9, 12, 16, 0.92)';
+              ctx.strokeStyle = '#10b981';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.roundRect(bx, by, tw, th, 4);
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.fillStyle = '#6ee7b7';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(badgeTxt, bx + tw * 0.5, by + th * 0.5 + 0.5);
+            }
+          }
+        }
+
+        ctx.restore(); // End floor clip
+
+        // 6. 3D Rectangular Industrial Power Transformer (positioned to robot's left)
+        draw3DRectangularTransformer(ctx, proj3D, isPip);
+
+        // 7. Blue line-tracking ROI horizontal scan band + centroid crosshair + LINE ERR (mm)
+        const roiTop = h * 0.61;
+        const roiH = h * 0.15;
+        const roiMidY = roiTop + roiH * 0.5;
+        const roiLeft = w * 0.16;
+        const roiW = w * 0.68;
+
+        ctx.fillStyle = 'rgba(26, 145, 198, 0.075)';
+        ctx.fillRect(roiLeft, roiTop, roiW, roiH);
+        ctx.strokeStyle = 'rgba(26, 145, 198, 0.44)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(roiLeft, roiTop, roiW, roiH);
+        ctx.setLineDash([]);
+
+        // Project yellow floor line point at ROI scan depth (~0.92 m ahead)
+        const roiPt = sampleContour(state.s + 0.92);
+        const lineHit = proj3D(roiPt.x, roiPt.y, 0);
+        const targetX = lineHit ? Math.max(roiLeft + 12, Math.min(roiLeft + roiW - 12, lineHit.u)) : w * 0.5;
+        const targetY = lineHit ? Math.max(roiTop + 6, Math.min(roiTop + roiH - 6, lineHit.v)) : roiMidY;
+
+        // Reference center tick
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, roiTop);
+        ctx.lineTo(w * 0.5, roiTop + roiH);
+        ctx.stroke();
+
+        // Detected Yellow Line Centroid Crosshair
+        const cr = isPip ? 5 : 8;
+        ctx.strokeStyle = '#1a91c6';
+        ctx.lineWidth = isPip ? 1.3 : 1.8;
+        ctx.beginPath();
+        ctx.arc(targetX, targetY, cr, 0, Math.PI * 2);
+        ctx.moveTo(targetX - cr - 5, targetY); ctx.lineTo(targetX - 2, targetY);
+        ctx.moveTo(targetX + 2, targetY); ctx.lineTo(targetX + cr + 5, targetY);
+        ctx.moveTo(targetX, targetY - cr - 4); ctx.lineTo(targetX, targetY - 2);
+        ctx.moveTo(targetX, targetY + 2); ctx.lineTo(targetX, targetY + cr + 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(targetX, targetY, isPip ? 2 : 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Live Cross-Track Error HUD Pill in millimeters ("LINE ERR: +12 mm")
+        const errMm = Math.round(state.lineErrorM * 1000);
+        const errSign = errMm >= 0 ? '+' : '';
+        const errLabel = `LINE ERR: ${errSign}${errMm} mm`;
+        const errFs = isPip ? 8 : 10;
+        ctx.font = `700 ${errFs}px "JetBrains Mono", monospace`;
+        const errTw = ctx.measureText(errLabel).width + 12;
+        const errTh = errFs + 7;
+        const errX = w - errTw - (isPip ? 6 : 12);
+        const errY = isPip ? h - errTh - 6 : h - errTh - 46;
+
+        ctx.fillStyle = 'rgba(9, 12, 16, 0.88)';
+        ctx.strokeStyle = 'rgba(26, 145, 198, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(errX, errY, errTw, errTh, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#facc15';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(errLabel, errX + errTw * 0.5, errY + errTh * 0.5 + 0.5);
+
+        if (!isPip) {
+          ctx.fillStyle = 'rgba(26, 145, 198, 0.84)';
+          ctx.font = '600 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('LINE-TRACK ROI · CENTROID LOCK', roiLeft + 4, roiTop - 3);
+        }
+
+        // Subtle optical camera lens vignette
+        const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+        vig.addColorStop(0, 'rgba(9, 12, 16, 0)');
+        vig.addColorStop(1, 'rgba(9, 12, 16, 0.42)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      /**
+       * Renders the 3D rectangular transformer at the currently selected dimensions
+       * with steel enclosure, side radiator fin texture, cylindrical oil conservator tank,
+       * and 3 HV ceramic bushings (L1, L2, L3) accurately positioned to the robot's left.
+       */
+      function draw3DRectangularTransformer(ctx, proj3D, isPip) {
+        const faces = [];
+
+        const pushBoxFaces = (x0, x1, y0, y1, z0, z1, colors) => {
+          const verts = [
+            [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+            [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
+          ];
+          const defs = [
+            { idx: [0, 1, 5, 4], col: colors.sideA },
+            { idx: [1, 2, 6, 5], col: colors.sideB },
+            { idx: [2, 3, 7, 6], col: colors.sideA },
+            { idx: [3, 0, 4, 7], col: colors.sideB },
+            { idx: [4, 5, 6, 7], col: colors.top },
+          ];
+          for (const d of defs) {
+            const pts = d.idx.map((k) => proj3D(verts[k][0], verts[k][1], verts[k][2]));
+            if (pts.some((p) => !p)) continue;
+            const avgZ = pts.reduce((acc, p) => acc + p.zc, 0) * 0.25;
+            faces.push({ pts, avgZ, fill: d.col, stroke: colors.stroke });
+          }
+        };
+
+        // Main transformer steel tank.
+        pushBoxFaces(-TX.halfW, TX.halfW, -TX.halfD, TX.halfD, 0, TX.height, {
+          sideA: '#1d2837',
+          sideB: '#161f2c',
+          top: '#263345',
+          stroke: 'rgba(148, 163, 184, 0.36)',
+        });
+
+        // Radiator Cooling Fin Banks along Long Sides (±Y)
+        const longFinRatios = [-0.69, -0.55, -0.405, 0.405, 0.55, 0.69];
+        for (const ratio of longFinRatios) {
+          const fx = ratio * TX.halfW;
+          pushBoxFaces(fx - 0.04, fx + 0.04, -TX.halfD - 0.18, -TX.halfD, 0.20, 1.38, {
+            sideA: '#243144',
+            sideB: '#192331',
+            top: '#324259',
+            stroke: 'rgba(148, 163, 184, 0.25)',
+          });
+          pushBoxFaces(fx - 0.04, fx + 0.04, TX.halfD, TX.halfD + 0.18, 0.20, 1.38, {
+            sideA: '#243144',
+            sideB: '#192331',
+            top: '#324259',
+            stroke: 'rgba(148, 163, 184, 0.25)',
+          });
+        }
+
+        // Compact End Cooler Fins (±X)
+        const endFinRatios = [-0.52, -0.18, 0.18, 0.52];
+        for (const ratio of endFinRatios) {
+          const fy = ratio * TX.halfD;
+          pushBoxFaces(-TX.halfW - 0.14, -TX.halfW, fy - 0.04, fy + 0.04, 0.22, 1.32, {
+            sideA: '#243144',
+            sideB: '#192331',
+            top: '#324259',
+            stroke: 'rgba(148, 163, 184, 0.24)',
+          });
+          pushBoxFaces(TX.halfW, TX.halfW + 0.14, fy - 0.04, fy + 0.04, 0.22, 1.32, {
+            sideA: '#243144',
+            sideB: '#192331',
+            top: '#324259',
+            stroke: 'rgba(148, 163, 184, 0.24)',
+          });
+        }
+
+        // Oil Conservator Tank atop Transformer
+        pushBoxFaces(-TX.halfW * 0.82, -TX.halfW * 0.22, TX.halfD * 0.40, TX.halfD * 0.76, TX.height + 0.14, TX.height + 0.52, {
+          sideA: '#2c3b4f',
+          sideB: '#1f2b3a',
+          top: '#3c4f69',
+          stroke: 'rgba(148, 163, 184, 0.42)',
+        });
+
+        // Painter's sort (far-to-near)
+        faces.sort((a, b) => b.avgZ - a.avgZ);
+
+        for (const f of faces) {
+          ctx.beginPath();
+          ctx.moveTo(f.pts[0].u, f.pts[0].v);
+          ctx.lineTo(f.pts[1].u, f.pts[1].v);
+          ctx.lineTo(f.pts[2].u, f.pts[2].v);
+          ctx.lineTo(f.pts[3].u, f.pts[3].v);
+          ctx.closePath();
+          ctx.fillStyle = f.fill;
+          ctx.fill();
+          ctx.strokeStyle = f.stroke;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // 3 HV Ceramic Bushings (L1, L2, L3) atop Tank
+        [-0.92, 0.00, 0.92].forEach((bx) => {
+          const base = proj3D(bx, -0.10, TX.height);
+          const tip = proj3D(bx, -0.10, TX.height + 0.62);
+          if (!base || !tip) return;
+
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = isPip ? 2.4 : 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(base.u, base.v);
+          ctx.lineTo(tip.u, tip.v);
+          ctx.stroke();
+
+          for (let k = 1; k <= 3; k++) {
+            const t = k / 4;
+            const sx = base.u + (tip.u - base.u) * t;
+            const sy = base.v + (tip.v - base.v) * t;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = isPip ? 1.1 : 1.7;
+            ctx.beginPath();
+            ctx.moveTo(sx - (isPip ? 3 : 5), sy);
+            ctx.lineTo(sx + (isPip ? 3 : 5), sy);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(tip.u, tip.v, isPip ? 2 : 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function renderAllViews() {
+        if (liveMode) {
+          if (state.primaryView === 'map') {
+            renderLiveMap(heroCtx, stageDims.hero.w, stageDims.hero.h);
+            renderFloorCameraView(pipCtx, stageDims.pip.w, stageDims.pip.h, true);
+          } else {
+            renderFloorCameraView(heroCtx, stageDims.hero.w, stageDims.hero.h, false);
+            renderLiveMap(pipCtx, stageDims.pip.w, stageDims.pip.h);
+          }
+          return;
+        }
+        if (state.primaryView === 'map') {
+          renderRectangularEkfMap(heroCtx, stageDims.hero.w, stageDims.hero.h, false);
+          renderFloorCameraView(pipCtx, stageDims.pip.w, stageDims.pip.h, true);
+        } else {
+          renderFloorCameraView(heroCtx, stageDims.hero.w, stageDims.hero.h, false);
+          renderRectangularEkfMap(pipCtx, stageDims.pip.w, stageDims.pip.h, true);
+        }
+      }
+
+      function renderLiveMap(ctx, w, h) {
+        if (w <= 2 || h <= 2) return;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#090c10';
+        ctx.fillRect(0, 0, w, h);
+        if (!livePoseReceived) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Waiting for live pose data', w * 0.5, h * 0.5);
+          return;
+        }
+
+        const trace = livePoseTrace.length
+          ? livePoseTrace
+          : [{ x: state.ekfX, y: state.ekfY }];
+        const xs = trace.map(point => point.x);
+        const ys = trace.map(point => point.y);
+        const minX = Math.min(...xs) - 1;
+        const maxX = Math.max(...xs) + 1;
+        const minY = Math.min(...ys) - 1;
+        const maxY = Math.max(...ys) + 1;
+        const scale = Math.max(1, Math.min(
+          (w - 56) / Math.max(2, maxX - minX),
+          (h - 64) / Math.max(2, maxY - minY),
+          90
+        ));
+        const centerX = w * 0.5;
+        const centerY = h * 0.5;
+        const originX = centerX - ((minX + maxX) * 0.5 - state.ekfX) * scale;
+        const originY = centerY + ((minY + maxY) * 0.5 - state.ekfY) * scale;
+        const toPx = (x, y) => ({
+          x: originX + (x - state.ekfX) * scale,
+          y: originY - (y - state.ekfY) * scale,
+        });
+
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+        const gridStep = Math.max(1, Math.ceil(32 / scale));
+        const left = state.ekfX - originX / scale;
+        const right = state.ekfX + (w - originX) / scale;
+        const bottom = state.ekfY - (h - originY) / scale;
+        const top = state.ekfY + originY / scale;
+        for (let x = Math.floor(left / gridStep) * gridStep; x <= right; x += gridStep) {
+          const px = toPx(x, 0).x;
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, h);
+          ctx.stroke();
+        }
+        for (let y = Math.floor(bottom / gridStep) * gridStep; y <= top; y += gridStep) {
+          const py = toPx(0, y).y;
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(w, py);
+          ctx.stroke();
+        }
+
+        if (trace.length > 1) {
+          ctx.beginPath();
+          trace.forEach((point, index) => {
+            const pixel = toPx(point.x, point.y);
+            if (index === 0) ctx.moveTo(pixel.x, pixel.y);
+            else ctx.lineTo(pixel.x, pixel.y);
+          });
+          ctx.strokeStyle = '#1a91c6';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        const robot = toPx(state.ekfX, state.ekfY);
+        ctx.save();
+        ctx.translate(robot.x, robot.y);
+        ctx.rotate(-state.ekfTheta);
+        ctx.fillStyle = '#10b981';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -11);
+        ctx.lineTo(8, 8);
+        ctx.lineTo(0, 5);
+        ctx.lineTo(-8, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(9,12,16,0.82)';
+        ctx.fillRect(8, 8, Math.min(w - 16, 205), 22);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('LIVE ROS · /robot_pose_map', 14, 19);
+      }
+
+      /* -------------------------------------------------------------------
+       * 10. TELEMETRY RAIL & FLOATING HUD DOM SYNCHRONIZATION
+       * ------------------------------------------------------------------- */
+      function updateTelemetryDom() {
+        if (liveMode) {
+          updateLiveTelemetryDom();
+          return;
+        }
+        dom.poseTelemetryTitle.textContent = 'EKF Pose & Fusion';
+        dom.autonomyTitle.textContent = 'Behavior Tree';
+        dom.btNodes.forEach(node => {
+          node.classList.remove('hidden');
+          node.querySelector('.truncate').textContent = node.dataset.bt;
+        });
+        const arrivedArrow = dom.btNodes[dom.btNodes.length - 1].previousElementSibling;
+        if (arrivedArrow) arrivedArrow.classList.remove('hidden');
+        dom.wheelTelemetryTitle.textContent = 'Wheel Encoders';
+        const mode = state.runMode;
+        const moving = mode === 'running' && state.linVel > 0.01;
+        const qrFlashing = state.ekfFlashTimer > 0 && mode !== 'stopped';
+
+        // 1. Top Bar Mission Pill & Brand Dot
+        if (mode === 'running') {
+          dom.missionPill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/45 text-emerald-400 font-mono fs-micro font-bold tracking-wider whitespace-nowrap';
+          dom.missionDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+          dom.missionText.textContent = state.btState;
+          dom.brandDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)] shrink-0';
+        } else if (mode === 'paused') {
+          dom.missionPill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/45 text-amber-300 font-mono fs-micro font-bold tracking-wider whitespace-nowrap';
+          dom.missionDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+          dom.missionText.textContent = 'PAUSED';
+          dom.brandDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        } else if (mode === 'arrived') {
+          dom.missionPill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#1a91c6]/15 border border-[#1a91c6]/50 text-[#1a91c6] font-mono fs-micro font-bold tracking-wider whitespace-nowrap';
+          dom.missionDot.className = 'w-1.5 h-1.5 rounded-full bg-[#1a91c6]';
+          dom.missionText.textContent = 'ARRIVED';
+          dom.brandDot.className = 'w-2 h-2 rounded-full bg-[#1a91c6] shadow-[0_0_8px_rgba(26,145,198,0.9)] shrink-0';
+        } else {
+          const isIdle = state.btState === 'IDLE';
+          dom.missionPill.className = isIdle
+            ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-500/15 border border-slate-400/35 text-slate-300 font-mono fs-micro font-bold tracking-wider whitespace-nowrap'
+            : 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-500/15 border border-red-500/50 text-red-400 font-mono fs-micro font-bold tracking-wider whitespace-nowrap';
+          dom.missionDot.className = `w-1.5 h-1.5 rounded-full ${isIdle ? 'bg-slate-400' : 'bg-red-500'}`;
+          dom.missionText.textContent = isIdle ? 'IDLE' : 'STOPPED';
+          dom.brandDot.className = `w-2 h-2 rounded-full ${isIdle ? 'bg-slate-400' : 'bg-red-500'} shrink-0`;
+        }
+
+        dom.btnStartLabel.textContent = mode === 'paused' ? 'Resume' : 'Start';
+
+        // 2. Subsystem Health Pills (CAM, LINE, ENC, EKF, BT)
+        dom.dotCam.className = `w-1.5 h-1.5 rounded-full ${state.activeCamQr ? 'bg-emerald-400 shadow-[0_0_6px_#10b981]' : mode === 'stopped' ? 'bg-slate-500' : 'bg-emerald-400/75'}`;
+        dom.dotLine.className = `w-1.5 h-1.5 rounded-full ${moving ? 'bg-[#facc15] shadow-[0_0_6px_#facc15]' : mode === 'stopped' ? 'bg-slate-500' : 'bg-[#facc15]/70'}`;
+        dom.dotEnc.className = `w-1.5 h-1.5 rounded-full ${moving ? 'bg-amber-400' : mode === 'stopped' ? 'bg-slate-500' : 'bg-emerald-400/70'}`;
+        dom.dotEkf.className = `w-1.5 h-1.5 rounded-full ${qrFlashing ? 'bg-emerald-400 shadow-[0_0_8px_#10b981]' : mode === 'stopped' ? 'bg-slate-500' : 'bg-[#1a91c6]'}`;
+        dom.dotBt.className = `w-1.5 h-1.5 rounded-full ${mode === 'running' ? 'bg-emerald-400' : mode === 'paused' ? 'bg-amber-400' : mode === 'arrived' ? 'bg-[#1a91c6]' : 'bg-red-400'}`;
+
+        // Floating Hero QR Lock Chip
+        if (qrFlashing || state.activeCamQr) {
+          dom.heroQrChip.classList.remove('hidden');
+          dom.heroQrChip.classList.add('inline-flex');
+          dom.heroQrChipText.textContent = qrFlashing
+            ? `${state.lastLockedQrId} LOCKED · EKF UPDATE`
+            : `${state.activeCamQr.id} IN SCAN ZONE`;
+        } else {
+          dom.heroQrChip.classList.add('hidden');
+          dom.heroQrChip.classList.remove('inline-flex');
+        }
+
+        // Floating Bottom-Right Active Contour Segment + Lap Distance Pill
+        dom.valSegment.textContent = state.segmentName;
+        dom.valLapDist.textContent = `${state.s.toFixed(2)} / ${TRACK.perimeter.toFixed(2)} m`;
+        dom.segDot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${state.inCorner ? 'bg-amber-400' : 'bg-[#facc15]'}`;
+
+        // 3. Card 1 — EKF Pose & Fusion
+        const hdgDeg = (((state.ekfTheta * 180) / Math.PI) % 360 + 360) % 360;
+        const loopPct = Math.min(100, (state.s / TRACK.perimeter) * 100);
+        const lineErrMm = Math.round(state.lineErrorM * 1000);
+        const lineSign = lineErrMm >= 0 ? '+' : '';
+
+        dom.valPoseX.textContent = state.ekfX.toFixed(2);
+        dom.valPoseY.textContent = state.ekfY.toFixed(2);
+        dom.valPoseHdg.textContent = hdgDeg.toFixed(1);
+        dom.valLoopPct.textContent = `${loopPct.toFixed(1)}%`;
+        dom.valDrDrift.textContent = `${state.drDriftCm.toFixed(1)} cm`;
+        dom.valLineErr.textContent = `${lineSign}${lineErrMm} mm`;
+
+        dom.cardEkfPose.classList.toggle('card-qr-flash', qrFlashing);
+        if (qrFlashing) {
+          dom.ekfBadge.textContent = `${state.lastLockedQrId} LOCKED`;
+          dom.ekfBadge.className = 'font-mono fs-micro font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-400/75 px-1.5 py-0.5 rounded whitespace-nowrap transition-colors';
+        } else {
+          dom.ekfBadge.textContent = `σ ±${(state.sigma * 100).toFixed(1)} cm`;
+          dom.ekfBadge.className = 'font-mono fs-micro font-semibold text-[#1a91c6] bg-[#1a91c6]/10 border border-[#1a91c6]/30 px-1.5 py-0.5 rounded whitespace-nowrap transition-colors';
+        }
+
+        // 4. Card 2 — Wheel Encoders & Responsive Straight/Corner SVG Chassis
+        dom.valTicksL.textContent = Math.round(state.ticksL).toString();
+        dom.valTicksR.textContent = Math.round(state.ticksR).toString();
+        dom.valVelL.textContent = `${state.velL.toFixed(2)} m/s`;
+        dom.valVelR.textContent = `${state.velR.toFixed(2)} m/s`;
+
+        dom.barVelL.style.width = `${Math.min(100, (state.velL / ROBOT.maxWheelSpeed) * 100).toFixed(1)}%`;
+        dom.barVelR.style.width = `${Math.min(100, (state.velR / ROBOT.maxWheelSpeed) * 100).toFixed(1)}%`;
+
+        const turningCorner = moving && state.inCorner;
+        dom.driveModeBadge.textContent = !moving
+          ? 'HOLD · v = 0.00'
+          : turningCorner
+            ? 'CORNER CCW · vR > vL'
+            : 'STRAIGHT · vL ≈ vR';
+        dom.driveModeBadge.className = turningCorner
+          ? 'font-mono fs-micro font-semibold text-amber-300 bg-amber-500/15 border border-amber-400/45 px-1.5 py-0.5 rounded whitespace-nowrap'
+          : 'font-mono fs-micro font-semibold text-[#1a91c6] bg-[#1a91c6]/10 border border-[#1a91c6]/30 px-1.5 py-0.5 rounded whitespace-nowrap';
+
+        dom.barVelR.className = `h-full rounded-full transition-[width] duration-100 ${turningCorner ? 'bg-amber-400' : 'bg-[#1a91c6]'}`;
+        dom.valVelR.className = `font-mono fs-micro font-semibold tabular-nums ${turningCorner ? 'text-amber-300' : 'text-[#1a91c6]'}`;
+
+        // Update SVG heading arrow & wheel tread dynamics cleanly
+        dom.svgArrowStraight.setAttribute('opacity', turningCorner ? '0' : '1');
+        dom.svgArrowCorner.setAttribute('opacity', turningCorner ? '1' : '0');
+        dom.svgRectR.setAttribute('stroke', turningCorner ? '#f59e0b' : '#1a91c6');
+        dom.svgWheelR.setAttribute('stroke', turningCorner ? '#f59e0b' : '#1a91c6');
+
+        dom.svgWheelL.classList.toggle('tread-paused', !moving);
+        dom.svgWheelR.classList.toggle('tread-paused', !moving);
+        if (moving) {
+          const durL = Math.max(0.28, Math.min(1.2, 0.21 / Math.max(0.15, state.velL)));
+          const durR = Math.max(0.24, Math.min(1.2, 0.21 / Math.max(0.15, state.velR)));
+          dom.svgWheelL.style.setProperty('--tread-dur', `${durL.toFixed(2)}s`);
+          dom.svgWheelR.style.setProperty('--tread-dur', `${durR.toFixed(2)}s`);
+        }
+
+        const wSign = state.angVel >= 0 ? '+' : '';
+        dom.valLinV.textContent = `${state.linVel.toFixed(2)} m/s`;
+        dom.valAngW.textContent = `${wSign}${state.angVel.toFixed(3)} rad/s`;
+
+        // 5. Card 3 — Behavior Tree & Perimeter Progress
+        dom.btActiveChip.textContent = state.btState;
+        const stages = ['IDLE', 'PLAN', 'NAVIGATE', 'ARRIVED'];
+        const activeIdx = stages.indexOf(state.btState);
+
+        dom.btNodes.forEach((nodeEl) => {
+          const idx = stages.indexOf(nodeEl.dataset.bt);
+          const chk = nodeEl.querySelector('.bt-chk');
+          if (idx === activeIdx) {
+            if (chk) chk.classList.toggle('hidden', state.btState !== 'ARRIVED');
+            nodeEl.className = 'bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-bold border transition-all bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.28)]';
+          } else if (idx < activeIdx) {
+            if (chk) chk.classList.remove('hidden');
+            nodeEl.className = 'bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-semibold border transition-all bg-[#1a91c6]/12 border-[#1a91c6]/45 text-[#1a91c6]';
+          } else {
+            if (chk) chk.classList.add('hidden');
+            nodeEl.className = 'bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-medium border transition-all bg-white/[0.02] border-obsidian-border text-slate-500';
+          }
+        });
+
+        const lapPctInt = Math.min(100, Math.round(loopPct));
+        dom.btProgressBar.style.width = `${loopPct.toFixed(2)}%`;
+        dom.btLapMeta.textContent = `${lapPctInt}% · ${state.s.toFixed(2)} / ${TRACK.perimeter.toFixed(2)} m`;
+
+        if (mode === 'paused') {
+          dom.btDesc.textContent = `Paused on ${state.segmentName}`;
+        } else if (mode === 'stopped') {
+          dom.btDesc.textContent = state.btState === 'IDLE' ? 'At Start/Finish · ready to inspect' : 'Motors halted · manual stop';
+        } else if (state.btState === 'PLAN') {
+          dom.btDesc.textContent = `Planning ${TRACK.perimeter.toFixed(2)} m IEC rectangular loop...`;
+        } else if (state.btState === 'ARRIVED') {
+          dom.btDesc.textContent = 'Closed loop complete · docked at Start/Finish';
+        } else {
+          dom.btDesc.textContent = qrFlashing
+            ? `${state.lastLockedQrId} locked · EKF snapped`
+            : state.inCorner
+              ? `Turning ${state.segmentName} (vR > vL)`
+              : `Tracking ${state.segmentName} · ${state.qrSpacing}m QR`;
+        }
+      }
+
+      function rosDataFresh(key) {
+        return Boolean(lastRosSeen[key] && Date.now() - lastRosSeen[key] < 3000);
+      }
+
+      function setRosDiagnostic(key, value, seenKey = key) {
+        rosDiagnosticValues[key] = value;
+        lastRosSeen[seenKey] = Date.now();
+        updateRosDiagnosticRows();
+      }
+
+      function updateRosDiagnosticRows() {
+        const now = Date.now();
+        dom.rosTopicRows.forEach(row => {
+          if (row.hasAttribute('data-ros-static')) return;
+          const value = rosDiagnosticValues[row.dataset.rosKey] ?? '--';
+          const statusElement = row.querySelector('[data-ros-status]');
+          const valueElement = row.querySelector('[data-ros-value]');
+          const seenAt = lastRosSeen[row.dataset.rosSeen];
+          const age = seenAt ? now - seenAt : Infinity;
+          const isEvent = row.dataset.rosStatusKind === 'event';
+          let status;
+          let stateName;
+
+          if (!rosConnected) {
+            status = 'DISCONNECTED';
+            stateName = 'disconnected';
+          } else if (isEvent) {
+            status = age < 3000 ? 'EVENT' : seenAt ? 'LAST EVENT' : 'NO EVENT';
+            stateName = age < 3000 ? 'event' : seenAt ? 'last-event' : 'waiting';
+          } else if (age < 3000) {
+            status = 'LIVE';
+            stateName = 'live';
+          } else if (seenAt) {
+            status = 'STALE';
+            stateName = 'stale';
+          } else {
+            status = 'WAITING';
+            stateName = 'waiting';
+          }
+
+          valueElement.textContent = value;
+          statusElement.textContent = status;
+          statusElement.dataset.state = stateName;
+        });
+
+        dom.rosTopicsSummary.textContent = !liveMode
+          ? 'Switch to ROS LIVE to inspect node topics'
+          : rosConnected
+            ? `Connected · ${rosbridgeUrl}`
+            : rosConnectionMessage || `Connecting to ${rosbridgeUrl}`;
+      }
+
+      function updateRosModeUi() {
+        dom.btnRosMode.setAttribute('aria-pressed', String(liveMode));
+        dom.rosModeText.textContent = liveMode ? 'ROS LIVE' : 'SIM';
+        dom.btnRosTopics.classList.toggle('hidden', !liveMode);
+        dom.btnRosTopics.setAttribute('aria-expanded', String(dom.rosTopicsDialog.open));
+        dom.rosModeDot.className = `w-1.5 h-1.5 rounded-full ${
+          !liveMode ? 'bg-slate-400' : rosConnected ? 'bg-emerald-400' : 'bg-red-400'
+        }`;
+        dom.btnRosMode.title = liveMode
+          ? `Live ROS 2: ${rosConnected ? 'connected' : 'disconnected'} · click to return to simulation`
+          : 'Switch to live ROS 2 telemetry and controls';
+      }
+
+      function updateLiveTelemetryDom() {
+        const poseOnline = rosDataFresh('pose');
+        const odomOnline = rosDataFresh('odom');
+        const lineOnline = rosDataFresh('line');
+        const cameraOnline = rosDataFresh('lineImage');
+        const followerOnline = rosDataFresh('lineFollower');
+        const markerOnline = rosDataFresh('aruco');
+        const localizedOnline = rosDataFresh('localized');
+        const moving = odomOnline && Math.abs(state.linVel) > 0.01;
+        const followerState = !rosConnected
+          ? 'DISCONNECTED'
+          : !followerOnline
+            ? 'WAITING'
+            : lineFollowing
+              ? 'NAVIGATE'
+              : 'IDLE';
+
+        updateRosModeUi();
+        dom.missionPill.className = `inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border font-mono fs-micro font-bold tracking-wider whitespace-nowrap ${
+          !rosConnected
+            ? 'bg-red-500/15 border-red-500/50 text-red-400'
+            : moving
+              ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-400'
+              : 'bg-amber-500/15 border-amber-500/45 text-amber-300'
+        }`;
+        dom.missionDot.className = `w-1.5 h-1.5 rounded-full ${!rosConnected ? 'bg-red-500' : moving ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
+        dom.missionText.textContent = !rosConnected
+          ? 'ROS OFFLINE'
+          : followerRequestPending
+            ? 'REQUESTING'
+            : lineFollowing
+              ? 'LINE FOLLOW'
+              : 'IDLE';
+        dom.brandDot.className = `w-2 h-2 rounded-full ${!rosConnected ? 'bg-red-400' : moving ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]' : 'bg-amber-400'} shrink-0`;
+        dom.btnStartLabel.textContent = followerRequestPending
+          ? 'Waiting'
+          : lineFollowing
+            ? 'Running'
+            : 'Start';
+        dom.btnStart.disabled = !rosConnected || !followerOnline || lineFollowing || followerRequestPending;
+        dom.btnPause.disabled = !rosConnected || !followerOnline || !lineFollowing || followerRequestPending;
+        dom.btnStop.disabled = !rosConnected || !followerOnline || !lineFollowing || followerRequestPending;
+        dom.btnReset.disabled = true;
+        dom.btnReset.classList.add('hidden');
+
+        dom.dotCam.className = `w-1.5 h-1.5 rounded-full ${cameraOnline ? 'bg-emerald-400 shadow-[0_0_6px_#10b981]' : 'bg-red-400'}`;
+        dom.dotLine.className = `w-1.5 h-1.5 rounded-full ${lineOnline ? state.liveLineDetected ? 'bg-yellow-400 shadow-[0_0_6px_#facc15]' : 'bg-red-400' : 'bg-slate-500'}`;
+        dom.dotEnc.className = `w-1.5 h-1.5 rounded-full ${odomOnline ? 'bg-amber-400' : 'bg-slate-500'}`;
+        dom.dotEkf.className = `w-1.5 h-1.5 rounded-full ${poseOnline ? 'bg-[#1a91c6]' : 'bg-slate-500'}`;
+        dom.dotBt.className = `w-1.5 h-1.5 rounded-full ${followerOnline ? lineFollowing ? 'bg-emerald-400' : 'bg-amber-400' : 'bg-red-400'}`;
+
+        dom.heroViewLabel.textContent = state.primaryView === 'map'
+          ? 'LIVE ROS MAP · /robot_pose_map'
+          : 'LIVE LINE & ARUCO CAMERAS';
+        dom.pipTitle.textContent = state.primaryView === 'map' ? 'LIVE ROBOT CAMERAS' : 'LIVE ROS MAP';
+        dom.pipDot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${cameraOnline ? 'bg-emerald-400' : 'bg-red-400'}`;
+        dom.heroQrChip.classList.toggle('hidden', !state.markerVisible || !markerOnline);
+        dom.heroQrChip.classList.toggle('inline-flex', state.markerVisible && markerOnline);
+        dom.heroQrChipText.textContent = state.markerId === null
+          ? 'ARUCO MARKER VISIBLE'
+          : `ARUCO ID ${state.markerId}${state.markerDistance === null ? '' : ` · ${state.markerDistance.toFixed(2)} m`}`;
+        dom.segDot.className = 'w-1.5 h-1.5 rounded-full shrink-0 bg-[#1a91c6]';
+        dom.valSegment.textContent = 'LIVE ROS POSITION';
+        dom.valLapDist.textContent = poseOnline
+          ? `${state.ekfX.toFixed(2)}, ${state.ekfY.toFixed(2)} m`
+          : '--, -- m';
+
+        dom.valPoseX.textContent = poseOnline ? state.ekfX.toFixed(2) : '--';
+        dom.valPoseY.textContent = poseOnline ? state.ekfY.toFixed(2) : '--';
+        const heading = (((state.ekfTheta * 180 / Math.PI) % 360) + 360) % 360;
+        dom.valPoseHdg.textContent = poseOnline ? heading.toFixed(1) : '--';
+        dom.valLoopPct.textContent = '--';
+        dom.valDrDrift.textContent = '--';
+        dom.valLineErr.textContent = lineOnline && state.liveLineError !== null
+          ? `e ${state.liveLineError.toFixed(3)}`
+          : '--';
+        dom.ekfBadge.textContent = !localizedOnline
+          ? 'LOCALIZATION UNKNOWN'
+          : state.localized
+            ? 'LOCALIZED'
+            : 'NOT LOCALIZED';
+        dom.cardEkfPose.classList.remove('card-qr-flash');
+        dom.poseTelemetryTitle.textContent = 'Robot Pose';
+        dom.autonomyTitle.textContent = 'Line Follower';
+
+        const leftVelocity = 0;
+        const rightVelocity = 0;
+        dom.wheelTelemetryTitle.textContent = 'Wheel Odometry';
+        dom.valTicksL.textContent = '--';
+        dom.valTicksR.textContent = '--';
+        dom.valVelL.textContent = '-- m/s';
+        dom.valVelR.textContent = '-- m/s';
+        dom.barVelL.style.width = `${Math.min(100, Math.abs(leftVelocity) / ROBOT.maxWheelSpeed * 100).toFixed(1)}%`;
+        dom.barVelR.style.width = `${Math.min(100, Math.abs(rightVelocity) / ROBOT.maxWheelSpeed * 100).toFixed(1)}%`;
+        const turning = odomOnline && Math.abs(state.angVel) > 0.05;
+        dom.driveModeBadge.textContent = !odomOnline
+          ? 'NO ODOM'
+          : turning
+            ? 'ODOM · TURNING'
+            : moving
+              ? 'ODOM · MOVING'
+              : 'ODOM · HOLD';
+        dom.svgArrowStraight.setAttribute('opacity', turning ? '0' : '1');
+        dom.svgArrowCorner.setAttribute('opacity', turning ? '1' : '0');
+        dom.svgRectR.setAttribute('stroke', turning ? '#f59e0b' : '#1a91c6');
+        dom.svgWheelR.setAttribute('stroke', turning ? '#f59e0b' : '#1a91c6');
+        dom.svgWheelL.classList.toggle('tread-paused', !moving);
+        dom.svgWheelR.classList.toggle('tread-paused', !moving);
+        if (moving) {
+          dom.svgWheelL.style.setProperty('--tread-dur', `${Math.max(0.28, Math.min(1.2, 0.21 / Math.max(0.15, Math.abs(leftVelocity)))).toFixed(2)}s`);
+          dom.svgWheelR.style.setProperty('--tread-dur', `${Math.max(0.24, Math.min(1.2, 0.21 / Math.max(0.15, Math.abs(rightVelocity)))).toFixed(2)}s`);
+        }
+        dom.valLinV.textContent = odomOnline ? `${state.linVel.toFixed(2)} m/s` : '-- m/s';
+        const angularSign = state.angVel >= 0 ? '+' : '';
+        dom.valAngW.textContent = odomOnline ? `${angularSign}${state.angVel.toFixed(3)} rad/s` : '-- rad/s';
+
+        dom.btActiveChip.textContent = followerRequestPending ? 'REQUESTING' : followerState;
+        dom.btDesc.textContent = !rosConnected
+          ? rosConnectionMessage || 'ROS bridge disconnected · check rosbridge_server'
+          : followerRequestPending
+            ? 'Waiting for line-follower service response'
+            : lineFollowing
+              ? state.liveLineDetected === false
+                ? 'Line following enabled · line not detected'
+                : 'Line following enabled'
+              : 'Line following disabled · manual drive may be armed';
+        dom.btLapMeta.textContent = `ROS · ${poseOnline ? 'POSE' : 'NO POSE'} · ${odomOnline ? 'ODOM' : 'NO ODOM'}`;
+        dom.btProgressBar.style.width = '0%';
+        const activeBt = followerRequestPending ? 'PLAN' : lineFollowing ? 'NAVIGATE' : 'IDLE';
+        dom.btNodes.forEach(node => {
+          const current = node.dataset.bt === activeBt;
+          node.className = current
+            ? 'bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-bold border transition-all bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.28)]'
+            : 'bt-node flex-1 min-w-0 flex items-center justify-center gap-0.5 py-1 px-1 rounded font-mono fs-node font-medium border transition-all bg-white/[0.02] border-obsidian-border text-slate-500';
+          node.querySelector('.truncate').textContent = ({
+            IDLE: 'DISABLED',
+            PLAN: 'REQUEST',
+            NAVIGATE: 'ENABLED',
+            ARRIVED: '—',
+          })[node.dataset.bt];
+          node.classList.toggle('hidden', node.dataset.bt === 'ARRIVED');
+          const check = node.querySelector('.bt-chk');
+          if (check) check.classList.add('hidden');
+        });
+        const arrivedArrow = dom.btNodes[dom.btNodes.length - 1].previousElementSibling;
+        if (arrivedArrow) arrivedArrow.classList.add('hidden');
+
+        setManualDriveAvailability();
+        if (!lineOnline) dom.dotLine.title = 'No recent line-detector message';
+        else dom.dotLine.title = state.liveLineDetected ? 'Line detected' : 'Line not detected';
+      }
+
+      function setManualDriveAvailability() {
+        const followerFresh = rosDataFresh('lineFollower');
+        if ((lineFollowing !== false || !followerFresh || !rosConnected) && dom.manualArm.checked) {
+          dom.manualArm.checked = false;
+          stopManualDrive();
+        }
+        const available = liveMode && rosConnected && followerFresh && lineFollowing === false;
+        dom.manualArm.disabled = !available;
+        const controlsEnabled = available && dom.manualArm.checked;
+        dom.manualControls.forEach(button => {
+          button.disabled = !controlsEnabled;
+        });
+        dom.manualStop.disabled = !controlsEnabled;
+        if (!rosConnected) {
+          dom.manualStatus.textContent = 'Connect to ROS bridge to enable control.';
+        } else if (!followerFresh) {
+          dom.manualStatus.textContent = 'Waiting for line-follower state.';
+        } else if (lineFollowing) {
+          dom.manualStatus.textContent = 'Disable line following before manual drive.';
+        } else if (!dom.manualArm.checked) {
+          dom.manualStatus.textContent = 'Arm manual drive only when the robot area is clear.';
+        } else if (!activeManualInputs.size) {
+          dom.manualStatus.textContent = 'Manual drive armed · hold a direction to move.';
+        }
+      }
+
+      function setLineFollowerState(enabled) {
+        lineFollowing = enabled;
+        if (enabled && dom.manualArm.checked) {
+          dom.manualArm.checked = false;
+          stopManualDrive();
+        }
+        setManualDriveAvailability();
+      }
+
+      function requestLineFollower(enabled, action) {
+        if (
+          !liveMode
+          || !rosConnected
+          || !rosDataFresh('lineFollower')
+          || lineFollowing === null
+          || followerRequestPending
+          || (enabled && lineFollowing)
+          || (!enabled && !lineFollowing)
+        ) return;
+
+        followerRequestPending = true;
+        if (enabled && dom.manualArm.checked) {
+          dom.manualArm.checked = false;
+          stopManualDrive();
+        }
+        updateLiveTelemetryDom();
+        const service = new ROSLIB.Service({
+          ros,
+          name: rosTopics.followerService,
+          serviceType: 'std_srvs/srv/SetBool',
+        });
+        service.callService(
+          new ROSLIB.ServiceRequest({ data: enabled }),
+          response => {
+            followerRequestPending = false;
+            if (response.success) {
+              setLineFollowerState(enabled);
+              dom.btDesc.textContent = response.message;
+            } else {
+              dom.btDesc.textContent = response.message || `${action} was rejected.`;
+            }
+            updateLiveTelemetryDom();
+          },
+          error => {
+            followerRequestPending = false;
+            dom.btDesc.textContent = `Could not ${action.toLowerCase()}: ${error}`;
+            updateLiveTelemetryDom();
+          }
+        );
+      }
+
+      function publishManualTwist(linear = 0, angular = 0) {
+        if (!rosConnected || !manualPublisher) return;
+        if ((linear !== 0 || angular !== 0)
+          && (!liveMode || !dom.manualArm.checked || lineFollowing !== false || !rosDataFresh('lineFollower'))) return;
+        manualPublisher.publish({
+          linear: { x: linear, y: 0, z: 0 },
+          angular: { x: 0, y: 0, z: angular },
+        });
+      }
+
+      function updateManualMotion() {
+        manualLinear = 0;
+        manualAngular = 0;
+        for (const input of activeManualInputs.values()) {
+          manualLinear += input.linear;
+          manualAngular += input.angular;
+        }
+        manualLinear = Math.max(-0.10, Math.min(0.10, manualLinear));
+        manualAngular = Math.max(-0.25, Math.min(0.25, manualAngular));
+        dom.manualControls.forEach(button => {
+          const pressed = [...activeManualInputs.values()].some(input => input.name === button.dataset.control);
+          button.setAttribute('aria-pressed', String(pressed));
+        });
+        if (!activeManualInputs.size) {
+          clearInterval(manualTimer);
+          manualTimer = null;
+          publishManualTwist();
+          setManualDriveAvailability();
+          return;
+        }
+        publishManualTwist(manualLinear, manualAngular);
+        dom.manualStatus.textContent = `Manual command · ${manualLinear.toFixed(2)} m/s · ${manualAngular.toFixed(2)} rad/s`;
+        if (manualTimer === null) {
+          manualTimer = setInterval(() => publishManualTwist(manualLinear, manualAngular), 100);
+        }
+      }
+
+      function stopManualDrive() {
+        activeManualInputs.clear();
+        updateManualMotion();
+      }
+
+      function addManualInput(source, name, linear, angular) {
+        if (!liveMode || !rosConnected || !dom.manualArm.checked || lineFollowing !== false) return;
+        activeManualInputs.set(source, { name, linear, angular });
+        updateManualMotion();
+      }
+
+      function removeManualInput(source) {
+        if (activeManualInputs.delete(source)) updateManualMotion();
+      }
+
+      function setRosImage(kind, message) {
+        const image = new Image();
+        const mime = (message.format || 'jpeg').toLowerCase().includes('png') ? 'image/png' : 'image/jpeg';
+        image.onload = () => {
+          liveImages[kind] = image;
+          setRosDiagnostic(
+            kind === 'line' ? 'lineImage' : 'arucoImage',
+            'Receiving frames',
+            kind === 'line' ? 'lineImage' : 'markerImage'
+          );
+          renderAllViews();
+          updateLiveTelemetryDom();
+        };
+        image.onerror = () => {
+          liveImages[kind] = null;
+        };
+        image.src = `data:${mime};base64,${message.data}`;
+      }
+
+      function subscribeRos(name, messageType, callback) {
+        new ROSLIB.Topic({ ros, name, messageType, throttle_rate: 150 }).subscribe(callback);
+      }
+
+      function subscribeRosTopics() {
+        subscribeRos(rosTopics.followerEnabled, 'std_msgs/msg/Bool', message => {
+          lastRosSeen.lineFollower = Date.now();
+          setLineFollowerState(Boolean(message.data));
+          setRosDiagnostic('follower', lineFollowing ? 'ENABLED' : 'DISABLED', 'lineFollower');
+          updateLiveTelemetryDom();
+        });
+        subscribeRos(rosTopics.pose, 'geometry_msgs/msg/Pose2D', message => {
+          const x = Number(message.x);
+          const y = Number(message.y);
+          const theta = Number(message.theta);
+          if (![x, y, theta].every(Number.isFinite)) return;
+          state.ekfX = x;
+          state.ekfY = y;
+          state.ekfTheta = theta;
+          livePoseReceived = true;
+          livePoseTrace.push({ x, y });
+          if (livePoseTrace.length > 500) livePoseTrace.shift();
+          setRosDiagnostic(
+            'robotPose',
+            `x ${x.toFixed(2)} · y ${y.toFixed(2)} · θ ${(theta * 180 / Math.PI).toFixed(1)}°`,
+            'pose'
+          );
+        });
+        subscribeRos(rosTopics.odom, 'nav_msgs/msg/Odometry', message => {
+          const linear = Number(message.twist.twist.linear.x);
+          const angular = Number(message.twist.twist.angular.z);
+          if (![linear, angular].every(Number.isFinite)) return;
+          state.linVel = linear;
+          state.angVel = angular;
+          const x = Number(message.pose.pose.position.x);
+          const y = Number(message.pose.pose.position.y);
+          const position = [x, y].every(Number.isFinite)
+            ? `x ${x.toFixed(2)} · y ${y.toFixed(2)} · `
+            : '';
+          setRosDiagnostic(
+            'odom',
+            `${position}v ${linear.toFixed(2)} m/s · ω ${angular.toFixed(2)} rad/s`,
+            'odom'
+          );
+        });
+        subscribeRos(rosTopics.lineDetected, 'std_msgs/msg/Bool', message => {
+          state.liveLineDetected = Boolean(message.data);
+          setRosDiagnostic('lineDetected', state.liveLineDetected ? 'DETECTED' : 'NOT DETECTED', 'line');
+        });
+        subscribeRos(rosTopics.lineError, 'std_msgs/msg/Float32', message => {
+          const error = Number(message.data);
+          if (!Number.isFinite(error)) return;
+          state.liveLineError = error;
+          setRosDiagnostic('lineError', `${error.toFixed(3)} normalized`, 'line');
+        });
+        subscribeRos(rosTopics.lineWidth, 'std_msgs/msg/Float32', message => {
+          const width = Number(message.data);
+          if (Number.isFinite(width)) setRosDiagnostic('lineWidth', `${width.toFixed(0)} px`);
+        });
+        subscribeRos(rosTopics.lineY, 'std_msgs/msg/Float32', message => {
+          const y = Number(message.data);
+          if (Number.isFinite(y)) setRosDiagnostic('lineY', `${y.toFixed(0)} px`);
+        });
+        subscribeRos(rosTopics.lineNearError, 'std_msgs/msg/Float32', message => {
+          const error = Number(message.data);
+          if (Number.isFinite(error)) setRosDiagnostic('lineNearError', error.toFixed(3));
+        });
+        subscribeRos(rosTopics.lineFarError, 'std_msgs/msg/Float32', message => {
+          const error = Number(message.data);
+          if (Number.isFinite(error)) setRosDiagnostic('lineFarError', error.toFixed(3));
+        });
+        subscribeRos(rosTopics.lineNearDetected, 'std_msgs/msg/Bool', message => {
+          setRosDiagnostic('lineNearDetected', message.data ? 'DETECTED' : 'NOT DETECTED');
+        });
+        subscribeRos(rosTopics.lineFarDetected, 'std_msgs/msg/Bool', message => {
+          setRosDiagnostic('lineFarDetected', message.data ? 'DETECTED' : 'NOT DETECTED');
+        });
+        subscribeRos(rosTopics.markerId, 'std_msgs/msg/Int32', message => {
+          const marker = Number(message.data);
+          state.markerId = Number.isFinite(marker) && marker >= 0 ? marker : null;
+          state.markerVisible = state.markerId !== null;
+          setRosDiagnostic('arucoId', state.markerId === null ? 'NO MARKER' : `ID ${state.markerId}`, 'aruco');
+        });
+        subscribeRos(rosTopics.markerDistance, 'std_msgs/msg/Float32', message => {
+          const distance = Number(message.data);
+          state.markerDistance = Number.isFinite(distance) ? distance : null;
+          setRosDiagnostic(
+            'arucoDistance',
+            state.markerDistance === null ? '--' : `${state.markerDistance.toFixed(3)} m`,
+            'aruco'
+          );
+        });
+        subscribeRos(rosTopics.markerVisible, 'std_msgs/msg/Bool', message => {
+          state.markerVisible = Boolean(message.data);
+          if (!state.markerVisible) {
+            state.markerId = null;
+            state.markerDistance = null;
+          }
+          setRosDiagnostic('arucoVisible', state.markerVisible ? 'VISIBLE' : 'NOT VISIBLE', 'aruco');
+        });
+        subscribeRos(rosTopics.markerCloseId, 'std_msgs/msg/Int32', message => {
+          setRosDiagnostic('arucoCloseId', `CLOSE · ID ${Number(message.data)}`);
+        });
+        subscribeRos(rosTopics.markerPose, 'geometry_msgs/msg/PoseStamped', message => {
+          const position = message.pose.position;
+          const coordinates = [position.x, position.y, position.z].map(Number);
+          if (coordinates.every(Number.isFinite)) {
+            setRosDiagnostic(
+              'arucoPose',
+              `x ${coordinates[0].toFixed(2)} · y ${coordinates[1].toFixed(2)} · z ${coordinates[2].toFixed(2)} m`
+            );
+          }
+        });
+        subscribeRos(rosTopics.localized, 'std_msgs/msg/Bool', message => {
+          state.localized = Boolean(message.data);
+          setRosDiagnostic('localized', state.localized ? 'LOCALIZED' : 'NOT LOCALIZED');
+        });
+        subscribeRos(rosTopics.vizLocalizedPose, 'nav_msgs/msg/Odometry', message => {
+          const position = message.pose.pose.position;
+          const x = Number(position.x);
+          const y = Number(position.y);
+          if ([x, y].every(Number.isFinite)) {
+            setRosDiagnostic('vizLocalizedPose', `x ${x.toFixed(2)} · y ${y.toFixed(2)} m`);
+          }
+        });
+        subscribeRos(rosTopics.vizOdomPose, 'nav_msgs/msg/Odometry', message => {
+          const position = message.pose.pose.position;
+          const x = Number(position.x);
+          const y = Number(position.y);
+          if ([x, y].every(Number.isFinite)) {
+            setRosDiagnostic('vizOdomPose', `x ${x.toFixed(2)} · y ${y.toFixed(2)} m`);
+          }
+        });
+        subscribeRos(rosTopics.knownMarkers, 'visualization_msgs/msg/MarkerArray', message => {
+          const markers = Array.isArray(message.markers) ? message.markers : [];
+          const summary = markers
+            .slice(0, 5)
+            .map(marker => `#${marker.id} (${Number(marker.pose.position.x).toFixed(1)},${Number(marker.pose.position.y).toFixed(1)})`)
+            .join(' · ');
+          setRosDiagnostic('knownMarkers', `${markers.length} markers${summary ? ` · ${summary}` : ''}`);
+        });
+        subscribeRos(rosTopics.cmdVel, 'geometry_msgs/msg/Twist', message => {
+          const linear = Number(message.linear.x);
+          const angular = Number(message.angular.z);
+          if ([linear, angular].every(Number.isFinite)) {
+            setRosDiagnostic(
+              'cmdVel',
+              `v ${linear.toFixed(2)} m/s · ω ${angular.toFixed(2)} rad/s`
+            );
+          }
+        });
+        subscribeRos(rosTopics.lineImage, 'sensor_msgs/msg/CompressedImage', message => setRosImage('line', message));
+        subscribeRos(rosTopics.markerImage, 'sensor_msgs/msg/CompressedImage', message => setRosImage('marker', message));
+      }
+
+      function connectROS() {
+        if (!liveMode || rosConnected) return;
+        if (typeof ROSLIB === 'undefined') {
+          rosConnectionMessage = 'ROSLIB unavailable · check network access to the ROS library CDN';
+          updateLiveTelemetryDom();
+          return;
+        }
+        clearTimeout(reconnectTimer);
+        rosConnectionMessage = `Connecting to ${rosbridgeUrl}`;
+        updateRosDiagnosticRows();
+        try {
+          ros = new ROSLIB.Ros({ url: rosbridgeUrl });
+        } catch (error) {
+          rosConnectionMessage = `Could not connect to ROS bridge: ${error}`;
+          updateLiveTelemetryDom();
+          return;
+        }
+        ros.on('connection', () => {
+          if (!liveMode) return;
+          rosConnected = true;
+          rosConnectionMessage = '';
+          updateRosDiagnosticRows();
+          lineFollowing = null;
+          followerRequestPending = false;
+          manualPublisher = new ROSLIB.Topic({
+            ros,
+            name: rosTopics.cmdVel,
+            messageType: 'geometry_msgs/msg/Twist',
+            queue_size: 1,
+          });
+          manualPublisher.advertise();
+          subscribeRosTopics();
+          updateLiveTelemetryDom();
+        });
+        ros.on('error', error => {
+          if (!liveMode) return;
+          rosConnected = false;
+          rosConnectionMessage = `ROS bridge connection error: ${error}`;
+          updateRosDiagnosticRows();
+          stopManualDrive();
+          updateLiveTelemetryDom();
+        });
+        ros.on('close', () => {
+          rosConnected = false;
+          rosConnectionMessage = '';
+          lineFollowing = null;
+          followerRequestPending = false;
+          manualPublisher = null;
+          dom.manualArm.checked = false;
+          stopManualDrive();
+          if (liveMode) {
+            for (const key of Object.keys(lastRosSeen)) delete lastRosSeen[key];
+            livePoseReceived = false;
+            livePoseTrace.length = 0;
+            liveImages.line = null;
+            liveImages.marker = null;
+            state.markerId = null;
+            state.markerDistance = null;
+            state.markerVisible = false;
+            state.liveLineDetected = null;
+            state.liveLineError = null;
+            state.localized = null;
+            Object.keys(rosDiagnosticValues).forEach(key => delete rosDiagnosticValues[key]);
+            rosConnectionMessage = 'ROS bridge disconnected · reconnecting';
+            updateLiveTelemetryDom();
+            updateRosDiagnosticRows();
+            reconnectTimer = setTimeout(connectROS, 3000);
+          }
+        });
+      }
+
+      function setLiveMode(enabled) {
+        if (liveMode === enabled) return;
+        if (!enabled && rosConnected && lineFollowing !== false) {
+          dom.btDesc.textContent = 'Disable line following and wait for its disabled state before switching to simulation.';
+          return;
+        }
+        if (enabled) {
+          liveMode = true;
+          rosConnected = false;
+          lineFollowing = null;
+          followerRequestPending = false;
+          livePoseReceived = false;
+          livePoseTrace.length = 0;
+          for (const key of Object.keys(lastRosSeen)) delete lastRosSeen[key];
+          liveImages.line = null;
+          liveImages.marker = null;
+          state.markerId = null;
+          state.markerDistance = null;
+          state.markerVisible = false;
+          state.liveLineDetected = null;
+          state.liveLineError = null;
+          state.localized = null;
+          Object.keys(rosDiagnosticValues).forEach(key => delete rosDiagnosticValues[key]);
+          dom.manualDrive.classList.add('active');
+          dom.manualStatus.classList.add('active');
+          dom.simMapControls.classList.add('hidden');
+          dom.simGeometryControls.classList.add('hidden');
+          dom.btnReset.classList.add('hidden');
+          dom.shortcutHint.classList.add('hidden');
+          connectROS();
+        } else {
+          if (dom.rosTopicsDialog.open) dom.rosTopicsDialog.close();
+          stopManualDrive();
+          clearTimeout(reconnectTimer);
+          liveMode = false;
+          rosConnected = false;
+          lineFollowing = null;
+          followerRequestPending = false;
+          if (ros) ros.close();
+          ros = null;
+          manualPublisher = null;
+          dom.manualArm.checked = false;
+          dom.manualDrive.classList.remove('active');
+          dom.manualStatus.classList.remove('active');
+          dom.simMapControls.classList.remove('hidden');
+          dom.simGeometryControls.classList.remove('hidden');
+          dom.btnReset.disabled = false;
+          dom.btnReset.classList.remove('hidden');
+          dom.shortcutHint.classList.remove('hidden');
+          resetMission('boot');
+        }
+        updateRosModeUi();
+        updateRosDiagnosticRows();
+        updateTelemetryDom();
+        renderAllViews();
+      }
+
+      /* -------------------------------------------------------------------
+       * 11. LIVE CLOCK (YYYY-MM-DD HH:MM:SS), FULLSCREEN & KEYBOARD CONTROLS
+       * ------------------------------------------------------------------- */
+      function updateClock() {
+        const now = new Date();
+        const p = (n) => String(n).padStart(2, '0');
+        dom.clockText.textContent = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
+      }
+
+      function syncFsIcons() {
+        const isFs = Boolean(document.fullscreenElement);
+        dom.fsEnterIcon.classList.toggle('hidden', isFs);
+        dom.fsExitIcon.classList.toggle('hidden', !isFs);
+      }
+
+      async function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            if (document.documentElement.requestFullscreen) {
+              await document.documentElement.requestFullscreen();
+            }
+          } else if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (err) {
+          console.warn('Fullscreen unavailable:', err);
+        } finally {
+          syncFsIcons();
+          setTimeout(syncAllAndDraw, 60);
+        }
+      }
+
+      // Bind Operator Controls & Shortcuts
+      dom.btnRosMode.addEventListener('click', () => setLiveMode(!liveMode));
+      dom.btnRosTopics.addEventListener('click', () => {
+        if (liveMode && !dom.rosTopicsDialog.open) dom.rosTopicsDialog.showModal();
+        updateRosModeUi();
+        updateRosDiagnosticRows();
+      });
+      dom.btnCloseRosTopics.addEventListener('click', () => dom.rosTopicsDialog.close());
+      dom.rosTopicsDialog.addEventListener('close', updateRosModeUi);
+      dom.btnStart.addEventListener('click', startOrResume);
+      dom.btnPause.addEventListener('click', pauseMission);
+      dom.btnStop.addEventListener('click', stopMission);
+      dom.btnReset.addEventListener('click', () => {
+        if (!liveMode) resetMission('idle');
+      });
+      dom.btnApplyGeometry.addEventListener('click', applyTransformerDimensions);
+      dom.btnSwapView.addEventListener('click', (e) => { e.stopPropagation(); swapViews(); });
+      dom.pipStage.addEventListener('click', swapViews);
+      dom.btnFullscreen.addEventListener('click', toggleFullscreen);
+      dom.manualArm.addEventListener('change', () => {
+        if (!dom.manualArm.checked) stopManualDrive();
+        setManualDriveAvailability();
+      });
+      dom.manualStop.addEventListener('click', stopManualDrive);
+      dom.manualControls.forEach(button => {
+        button.addEventListener('pointerdown', event => {
+          if (button.disabled) return;
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          addManualInput(`pointer-${event.pointerId}`, button.dataset.control,
+            Number(button.dataset.linear), Number(button.dataset.angular));
+        });
+        const release = event => removeManualInput(`pointer-${event.pointerId}`);
+        button.addEventListener('pointerup', release);
+        button.addEventListener('pointercancel', release);
+        button.addEventListener('lostpointercapture', release);
+      });
+      window.addEventListener('keydown', event => {
+        const direction = directionByKey[event.key];
+        if (!direction || event.repeat || !liveMode || !dom.manualArm.checked) return;
+        const target = event.target;
+        if (target instanceof HTMLElement
+          && (target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(target.tagName))) return;
+        const button = [...dom.manualControls].find(control => control.dataset.control === direction);
+        if (!button || button.disabled) return;
+        event.preventDefault();
+        addManualInput(`key-${event.key}`, direction,
+          Number(button.dataset.linear), Number(button.dataset.angular));
+      });
+      window.addEventListener('keyup', event => removeManualInput(`key-${event.key}`));
+      window.addEventListener('blur', stopManualDrive);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopManualDrive();
+      });
+
+      dom.spacingBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setFloorQrSpacing(Number(btn.dataset.spacing)));
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        syncFsIcons();
+        syncAllAndDraw();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (liveMode) {
+            if (lineFollowing) pauseMission();
+            else startOrResume();
+          } else if (state.runMode === 'running') pauseMission();
+          else startOrResume();
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          if (!liveMode) resetMission('idle');
+        } else if (e.code === 'Tab') {
+          e.preventDefault();
+          swapViews();
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+
+      // 60FPS Real-Time Loop
+      function tick(ts) {
+        if (!state.lastTs) state.lastTs = ts;
+        const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+        state.lastTs = ts;
+
+        if (!liveMode) stepPhysics(dt);
+        renderAllViews();
+        updateTelemetryDom();
+
+        requestAnimationFrame(tick);
+      }
+
+      window.onload = () => {
+        try {
+          document.getElementById('rosOdomTopicName').textContent = rosTopics.odom;
+          document.getElementById('rosCmdVelTopicName').textContent = rosTopics.cmdVel;
+          resetMission('boot'); // Lively start on Bottom Straight approaching QR-02
+          if (liveMode) {
+            dom.manualDrive.classList.add('active');
+            dom.manualStatus.classList.add('active');
+            dom.simMapControls.classList.add('hidden');
+            dom.simGeometryControls.classList.add('hidden');
+            connectROS();
+          }
+          setupResizeObservers();
+          updateClock();
+          updateRosModeUi();
+          updateTelemetryDom();
+          syncAllAndDraw();
+          setInterval(updateClock, 1000);
+          setInterval(() => {
+            if (!liveMode) return;
+            if (!rosDataFresh('lineFollower')) lineFollowing = null;
+            if (!rosDataFresh('lineImage')) liveImages.line = null;
+            if (!rosDataFresh('markerImage')) liveImages.marker = null;
+            updateLiveTelemetryDom();
+            updateRosDiagnosticRows();
+          }, 1000);
+          requestAnimationFrame(tick);
+        } catch (err) {
+          console.error('NAV-EKF MONITOR startup error:', err);
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
