@@ -756,6 +756,7 @@
         <div>
           <h2 id="rosTopicsTitle" class="font-mono fs-card-h font-bold tracking-wider text-slate-100">ROS 2 NODE TOPICS</h2>
           <p id="rosTopicsSummary" class="font-mono fs-micro text-slate-400 mt-1">Waiting for rosbridge connection</p>
+          <p id="systemReadiness" class="font-mono fs-micro text-amber-300 mt-1" role="status" aria-live="polite">Readiness checks run in ROS LIVE mode.</p>
         </div>
         <button id="btnCloseRosTopics" type="button" class="ros-mode-button" aria-label="Close ROS topic panel">Close</button>
       </div>
@@ -1525,6 +1526,7 @@
         btnRosTopics: document.getElementById('btnRosTopics'),
         rosTopicsDialog: document.getElementById('rosTopicsDialog'),
         rosTopicsSummary: document.getElementById('rosTopicsSummary'),
+        systemReadiness: document.getElementById('systemReadiness'),
         btnCloseRosTopics: document.getElementById('btnCloseRosTopics'),
         rosTopicRows: document.querySelectorAll('.ros-topic-row'),
         rosModeDot: document.getElementById('rosModeDot'),
@@ -3615,6 +3617,38 @@
         return Boolean(lastRosSeen[key] && Date.now() - lastRosSeen[key] < 3000);
       }
 
+      function getSystemReadiness() {
+        if (!liveMode) {
+          return { ready: false, message: 'Switch to ROS LIVE to check robot readiness.' };
+        }
+        if (!rosConnected) {
+          return { ready: false, message: 'Not ready: ROS bridge is disconnected.' };
+        }
+        if (!rosDataFresh('lineImage')) {
+          return { ready: false, message: 'Not ready: waiting for live camera frames.' };
+        }
+        if (!rosDataFresh('line')) {
+          return { ready: false, message: 'Not ready: waiting for line-detector data.' };
+        }
+        if (!rosDataFresh('lineFollower')) {
+          return { ready: false, message: 'Not ready: waiting for line-follower state.' };
+        }
+        if (lineFollowing !== false) {
+          return {
+            ready: false,
+            message: lineFollowing
+              ? 'Line following is active; disable it before starting again.'
+              : 'Not ready: confirm the line follower is disabled.',
+          };
+        }
+        return {
+          ready: true,
+          message: state.liveLineDetected === false
+            ? 'Ready · no line is visible; verify the track before starting.'
+            : 'Ready · camera and detector data are live; line follower is disabled.',
+        };
+      }
+
       function setRosDiagnostic(key, value, seenKey = key) {
         rosDiagnosticValues[key] = value;
         lastRosSeen[seenKey] = Date.now();
@@ -3623,6 +3657,14 @@
 
       function updateRosDiagnosticRows() {
         const now = Date.now();
+        const readiness = getSystemReadiness();
+        dom.systemReadiness.textContent = readiness.message;
+        dom.systemReadiness.className = `font-mono fs-micro mt-1 ${
+          readiness.ready
+            ? state.liveLineDetected === false ? 'text-amber-300' : 'text-emerald-300'
+            : 'text-red-300'
+        }`;
+
         dom.rosTopicRows.forEach(row => {
           if (row.hasAttribute('data-ros-static')) return;
           const value = rosDiagnosticValues[row.dataset.rosKey] ?? '--';
@@ -3686,6 +3728,7 @@
         const followerOnline = rosDataFresh('lineFollower');
         const markerOnline = rosDataFresh('aruco');
         const localizedOnline = rosDataFresh('localized');
+        const readiness = getSystemReadiness();
         const moving = odomOnline && Math.abs(state.linVel) > 0.01;
         const followerState = !rosConnected
           ? 'DISCONNECTED'
@@ -3697,27 +3740,34 @@
 
         updateRosModeUi();
         dom.missionPill.className = `inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border font-mono fs-micro font-bold tracking-wider whitespace-nowrap ${
-          !rosConnected
+          !rosConnected || (!readiness.ready && !lineFollowing)
             ? 'bg-red-500/15 border-red-500/50 text-red-400'
             : moving
               ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-400'
               : 'bg-amber-500/15 border-amber-500/45 text-amber-300'
         }`;
-        dom.missionDot.className = `w-1.5 h-1.5 rounded-full ${!rosConnected ? 'bg-red-500' : moving ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
+        dom.missionDot.className = `w-1.5 h-1.5 rounded-full ${
+          !rosConnected || (!readiness.ready && !lineFollowing)
+            ? 'bg-red-500'
+            : moving ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+        }`;
         dom.missionText.textContent = !rosConnected
           ? 'ROS OFFLINE'
           : followerRequestPending
             ? 'REQUESTING'
             : lineFollowing
               ? 'LINE FOLLOW'
-              : 'IDLE';
+              : readiness.ready
+                ? 'READY'
+                : 'NOT READY';
         dom.brandDot.className = `w-2 h-2 rounded-full ${!rosConnected ? 'bg-red-400' : moving ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]' : 'bg-amber-400'} shrink-0`;
         dom.btnStartLabel.textContent = followerRequestPending
           ? 'Waiting'
           : lineFollowing
             ? 'Running'
             : 'Start';
-        dom.btnStart.disabled = !rosConnected || !followerOnline || lineFollowing || followerRequestPending;
+        dom.btnStart.disabled = !readiness.ready || followerRequestPending;
+        dom.btnStart.title = readiness.message;
         dom.btnPause.disabled = !rosConnected || !followerOnline || !lineFollowing || followerRequestPending;
         dom.btnStop.disabled = !rosConnected || !followerOnline || !lineFollowing || followerRequestPending;
         dom.btnReset.disabled = true;
@@ -3869,12 +3919,19 @@
         if (
           !liveMode
           || !rosConnected
-          || !rosDataFresh('lineFollower')
-          || lineFollowing === null
           || followerRequestPending
           || (enabled && lineFollowing)
-          || (!enabled && !lineFollowing)
+          || (!enabled && (lineFollowing !== true || !rosDataFresh('lineFollower')))
         ) return;
+
+        if (enabled) {
+          const readiness = getSystemReadiness();
+          if (!readiness.ready) {
+            updateLiveTelemetryDom();
+            dom.btDesc.textContent = readiness.message;
+            return;
+          }
+        }
 
         followerRequestPending = true;
         if (enabled && dom.manualArm.checked) {

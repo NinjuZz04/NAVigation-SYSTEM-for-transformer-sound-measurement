@@ -25,9 +25,6 @@ your own robot before autonomous operation.
 | `config/aruco_locations.csv` | Known marker IDs and their map-frame `(x, y, yaw)` poses. |
 | `Application_of_QR_Code_for_Localization_and_Naviga.pdf` | Project background/reference document. |
 
-There is no combined ROS launch file in this package. Start the required nodes
-in separate terminals, or create a launch file for your robot configuration.
-
 ## ROS data flow
 
 ```text
@@ -50,7 +47,7 @@ ROS nodes ── rosbridge WebSocket ── browser dashboard (ROS LIVE mode)
 - ROS 2 Humble and `colcon`.
 - ROS dependencies declared in `package.xml`: `rclpy`, `sensor_msgs`,
   `geometry_msgs`, `nav_msgs`, `std_msgs`, `std_srvs`, `visualization_msgs`,
-  `ament_index_python`, and NumPy.
+  `ament_index_python`, `launch`, `launch_ros`, and NumPy.
 - Python OpenCV with the `cv2.aruco` module for camera detection.
 - A camera driver publishing `sensor_msgs/msg/CompressedImage` on
   `/webcam/image/compressed` (the camera driver is not included here).
@@ -96,6 +93,34 @@ package is actually under that workspace's `src/` directory.
 
 The GUI launcher installs `gui.html` under the package share directory and
 opens it in the system browser.
+
+## Start the system with one command
+
+Start the camera driver and robot base/odometry first; those hardware drivers
+are external to this package. Then source the workspace and launch the
+navigation nodes together:
+
+```bash
+source /opt/ros/humble/setup.bash
+cd ~/Final_project
+source install/setup.bash
+ros2 launch hitachi_navigation system.launch.py
+```
+
+The launch file starts both detectors, the localizer, and the line follower.
+The line follower remains disabled until explicitly enabled. To also open the
+ROS LIVE dashboard, start `rosbridge_server` separately and run:
+
+```bash
+ros2 launch hitachi_navigation system.launch.py open_dashboard:=true
+```
+
+Use `rosbridge_url:=ws://ROBOT_IP:9090` when the bridge is on another computer.
+Other launch arguments include `camera_topic`, `odom_topic`, `cmd_vel_topic`,
+`marker_size`, and the camera mounting offsets. The dashboard's Start button
+stays disabled until it receives recent camera frames, line-detector data, and
+a disabled line-follower state. The line-follower service independently
+rejects stale detector data.
 
 ## Configure the robot
 

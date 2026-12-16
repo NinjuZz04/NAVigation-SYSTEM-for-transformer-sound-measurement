@@ -20,6 +20,10 @@ setup(
             ['package.xml']
         ),
         (
+            'share/' + package_name + '/launch',
+            ['launch/system.launch.py']
+        ),
+        (
             'share/' + package_name + '/config',
             ['config/aruco_locations.csv']
         ),

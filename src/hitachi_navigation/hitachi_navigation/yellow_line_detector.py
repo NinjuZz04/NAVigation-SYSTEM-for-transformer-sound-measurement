@@ -83,10 +83,16 @@ class LineDetector(Node):
         # =====================================================
         # SUBSCRIBERS
         # =====================================================
-        
+
+        self.declare_parameter(
+            'camera_topic',
+            '/webcam/image/compressed'
+        )
+        camera_topic = str(self.get_parameter('camera_topic').value)
+
         self.create_subscription(
             CompressedImage,
-            '/webcam/image/compressed',
+            camera_topic,
             self.image_callback,
             10
         )
